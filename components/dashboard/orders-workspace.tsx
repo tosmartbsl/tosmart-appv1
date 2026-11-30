@@ -1,20 +1,24 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import useSWR from 'swr'
 import { Check, Coffee, Package, Search } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
-import { TOSCO_CATEGORY, ensureToscoProducts } from '@/lib/tosco'
+import { TOSCO_CATEGORY } from '@/lib/tosco'
+import { useAppUser } from '@/lib/auth/use-app-user'
+import { featureForPath, hasFeatureAccess } from '@/lib/auth/permissions'
+import { createClient } from '@/lib/supabase/client'
+import { fetchSales, fetchCatalogData, type SaleRecord, type CatalogProduct } from '@/lib/data/tosmart-data'
 
-type User = { name: string; email: string; role: string }
-type Product = { id: number; name: string; sku: string; category: string }
-type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
-type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; orderStatus?: 'waiting' | 'ready' | 'completed'; customer?: string; cashier?: string; items?: SaleItem[] }
+type User = { id: string; name: string; email: string; role: string }
+type Product = Pick<CatalogProduct, 'id' | 'name' | 'sku' | 'category'>
+type SaleItem = SaleRecord['items'][number]
+type Sale = SaleRecord
 type OrderRow = { sale: Sale; toscoItems: SaleItem[]; otherItems: SaleItem[]; toscoTotal: number; toscoQty: number }
 
 const currency = (value: number) => `Rp ${value.toLocaleString('id-ID')}`
-const read = <T,>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback } catch { return fallback } }
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
 const formatTime = (iso: string) => `${new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`
 const dateRanges = ['Semua waktu', 'Hari ini', '7 hari terakhir', 'Bulan ini']
@@ -34,34 +38,38 @@ function resolveCategory(item: SaleItem, products: Product[]): string {
 
 export default function OrdersWorkspace() {
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(false)
+  const pathname = usePathname()
+  const { user, isLoading: authLoading } = useAppUser()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [sales, setSales] = useState<Sale[]>([])
-  const [products, setProducts] = useState<Product[]>([])
+  const { data: sales = [], mutate: refreshSales } = useSWR<Sale[]>(user ? 'tosmart:sales' : null, fetchSales, { shouldRetryOnError: false })
+  const canReadProducts = Boolean(user && hasFeatureAccess(user.role, 'inventory'))
+  const { data: catalogData } = useSWR(canReadProducts ? 'tosmart:catalog' : null, fetchCatalogData, { shouldRetryOnError: false })
+  const products = (catalogData?.products || []) as Product[]
   const [query, setQuery] = useState('')
   const [dateRange, setDateRange] = useState(dateRanges[0])
   const [payment, setPayment] = useState(paymentMethods[0])
   const [notice, setNotice] = useState('')
   const noticeTimer = useRef<number | null>(null)
   useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current) }, [])
+  const feature = featureForPath(pathname)
+  const routeAllowed = Boolean(user && (!feature || hasFeatureAccess(user.role, feature)))
+  const canUpdateOrders = Boolean(user && hasFeatureAccess(user.role, 'orders', 'all'))
   useEffect(() => {
-    const raw = localStorage.getItem('tosmart-session')
-    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
-    setProducts(ensureToscoProducts(read<{ id: number; name: string; sku: string; category: string }[]>('tosmart-products', [])))
-    setSales(read<Sale[]>('tosmart-sales', []))
-    setReady(true)
-  }, [])
-  useEffect(() => { if (ready) localStorage.setItem('tosmart-sales', JSON.stringify(sales)) }, [sales, ready])
-  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
+    if (!authLoading && !user) router.replace('/login')
+    else if (user && feature && !routeAllowed) router.replace(hasFeatureAccess(user.role, 'dashboard') ? '/dashboard' : '/orders')
+  }, [authLoading, user, feature, routeAllowed, router])
   const tell = (message: string) => {
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
     setNotice(message)
     noticeTimer.current = window.setTimeout(() => { setNotice(''); noticeTimer.current = null }, 2200)
   }
-  const markOrderCompleted = (invoice: string) => {
-    setSales(current => current.map(sale => sale.invoice === invoice ? { ...sale, orderStatus: 'completed' } : sale))
-    tell('Status pesanan berhasil diubah menjadi selesai.')
+  const advanceOrderStatus = async (sale: Sale) => {
+    if (!canUpdateOrders) { tell('Role ini hanya dapat melihat daftar pesanan.'); return }
+    const nextStatus = sale.orderStatus === 'waiting' ? 'ready' : 'completed'
+    const { error } = await createClient().rpc('update_order_status', { p_sale_id: sale.id, p_status: nextStatus })
+    if (error) { tell('Status pesanan tidak dapat diperbarui.'); return }
+    await refreshSales()
+    tell(nextStatus === 'ready' ? 'Pesanan siap diambil.' : 'Pesanan ditandai selesai.')
   }
   const rows = useMemo<OrderRow[]>(() => sales.flatMap(sale => {
     const items = sale.items || []
@@ -90,7 +98,7 @@ export default function OrdersWorkspace() {
   }), [rows, query, payment, dateRange])
   const totalCups = visible.reduce((sum, row) => sum + row.toscoQty, 0)
   const totalRevenue = visible.reduce((sum, row) => sum + row.toscoTotal, 0)
-  if (!ready || !user) return <div className="app-loading">Menyiapkan Tosmart…</div>
+  if (authLoading || !user || !routeAllowed) return <div className="app-loading">Menyiapkan Tosmart…</div>
   return <div className="dashboard-app"><AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} user={user}/><div className="app-main"><Topbar user={user} onMenu={() => setMenuOpen(true)}/><main className="dashboard-content phase-content">
     <div className="dashboard-heading phase-heading"><div><div className="breadcrumb"><Link href="/dashboard">OPERASIONAL TOKO</Link><span>›</span><span>DAFTAR PESANAN</span></div><h1>Daftar Pesanan Kopi Tosco</h1><p>Pantau pesanan kopi yang sudah dibayar dan tandai siap saat selesai dibuat.</p></div></div>
     <section className="product-summary orders-summary" aria-label="Ringkasan pesanan Tosco">
@@ -115,7 +123,7 @@ export default function OrdersWorkspace() {
             <td><div className="order-items">{row.toscoItems.map(item => <span key={`tosco-${item.id}-${item.sku}`} className="coffee-badge" data-testid="order-coffee-badge"><Coffee size={12}/>{item.name} × {item.quantity}</span>)}{row.otherItems.map(item => <span key={`other-${item.id}-${item.sku}`} className="muted-item-tag"><Package size={11}/>{item.name} × {item.quantity}</span>)}</div></td>
             <td><b>{currency(row.sale.total)}</b></td>
             <td><b className="tosco-amount">{currency(row.toscoTotal)}</b><br/><small>{row.toscoQty} cup kopi</small></td>
-            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
+            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && (row.sale.orderStatus === 'waiting' || row.sale.orderStatus === 'ready') && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={row.sale.orderStatus === 'waiting' ? `Tandai pesanan ${row.sale.invoice} siap diambil` : `Tandai pesanan ${row.sale.invoice} selesai`} onClick={() => advanceOrderStatus(row.sale)}><Check size={13}/>{row.sale.orderStatus === 'waiting' ? 'Tandai siap' : 'Selesaikan'}</button>}</div></td>
           </tr>)}</tbody>
         </table></div>
         <div className="table-bottom">Menampilkan {visible.length} pesanan kategori Tosco <span>Item non-kopi tetap ditampilkan sebagai bagian transaksi</span></div>

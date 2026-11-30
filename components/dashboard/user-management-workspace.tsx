@@ -4,27 +4,30 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import useSWR from 'swr'
 import { Check, ChevronRight, Mail, Plus, Search, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
+import { useAppUser } from '@/lib/auth/use-app-user'
+import { hasFeatureAccess } from '@/lib/auth/permissions'
 
-type SessionUser = { name: string; email: string; role: string }
 type ManagedAccount = { id: string; name: string; email: string; role: string; active: boolean }
 type AccountFilter = 'Semua status' | 'Aktif' | 'Nonaktif'
 
 const roles = ['Super Admin', 'Admin', 'Manajer', 'Kasir', 'Barista']
-const initialAccounts: ManagedAccount[] = [
-  { id: 'USR-001', name: 'Andi Saputra', email: 'admin@retailpos.com', role: 'Super Admin', active: true },
-  { id: 'USR-002', name: 'Rina Putri', email: 'cashier@retailpos.com', role: 'Kasir', active: true },
-  { id: 'USR-003', name: 'Maya Lestari', email: 'maya@tosmart.id', role: 'Barista', active: false },
-]
+
+async function loadAccounts(url: string): Promise<ManagedAccount[]> {
+  const response = await fetch(url, { cache: 'no-store' })
+  const result = await response.json().catch(() => ({})) as { accounts?: { user_id: string; full_name: string; email: string; role: string; is_active: boolean }[]; error?: string }
+  if (!response.ok) throw new Error(result.error || 'Daftar akun tidak dapat dimuat.')
+  return (result.accounts || []).map(account => ({ id: account.user_id, name: account.full_name, email: account.email, role: account.role, active: account.is_active }))
+}
+
 
 export default function UserManagementWorkspace() {
   const router = useRouter()
-  const [user, setUser] = useState<SessionUser | null>(null)
-  const [ready, setReady] = useState(false)
+  const { user, isLoading: authLoading } = useAppUser()
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [accounts, setAccounts] = useState(initialAccounts)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<AccountFilter>('Semua status')
   const [formOpen, setFormOpen] = useState(false)
@@ -32,20 +35,16 @@ export default function UserManagementWorkspace() {
   const [form, setForm] = useState({ name: '', email: '', role: 'Kasir' })
 
   useEffect(() => {
-    const raw = window.localStorage.getItem('tosmart-session')
-    if (raw) {
-      try {
-        setUser(JSON.parse(raw) as SessionUser)
-      } catch {
-        window.localStorage.removeItem('tosmart-session')
-      }
-    }
-    setReady(true)
-  }, [])
+    if (!authLoading && !user) router.replace('/login')
+  }, [authLoading, user, router])
 
-  useEffect(() => {
-    if (ready && !user) router.replace('/login')
-  }, [ready, user, router])
+  const canManageUsers = Boolean(user && hasFeatureAccess(user.role, 'users', 'all'))
+  const { data: loadedAccounts, mutate: refreshAccounts, error: accountsError, isLoading: accountsLoading } = useSWR(
+    canManageUsers ? '/api/users' : null,
+    loadAccounts,
+    { shouldRetryOnError: false },
+  )
+  const accounts = loadedAccounts || []
 
   useEffect(() => {
     if (!notice) return
@@ -62,7 +61,6 @@ export default function UserManagementWorkspace() {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [formOpen])
 
-  const canManageUsers = Boolean(user && (user.role.toLowerCase() === 'super admin' || user.email.toLowerCase() === 'admin@retailpos.com'))
   const visibleAccounts = useMemo(() => accounts.filter(account => {
     const matchesQuery = `${account.name} ${account.email} ${account.role}`.toLowerCase().includes(query.toLowerCase())
     const matchesStatus = filter === 'Semua status' || (filter === 'Aktif' ? account.active : !account.active)
@@ -71,40 +69,61 @@ export default function UserManagementWorkspace() {
   const activeCount = accounts.filter(account => account.active).length
   const adminCount = accounts.filter(account => account.role === 'Super Admin' || account.role === 'Admin').length
 
-  const registerAccount = (event: FormEvent<HTMLFormElement>) => {
+  const registerAccount = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const name = form.name.trim()
     const email = form.email.trim().toLowerCase()
     if (!name || !email) return
-    if (accounts.some(account => account.email.toLowerCase() === email)) {
-      setNotice('Email tersebut sudah terdaftar dalam daftar akun demo.')
+    const response = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, role: form.role }),
+    })
+    const result = await response.json().catch(() => ({})) as { error?: string }
+    if (!response.ok) {
+      setNotice(result.error || 'Undangan tidak dapat dikirim.')
       return
     }
-    setAccounts(current => [{ id: `USR-${String(Date.now()).slice(-6)}`, name, email, role: form.role, active: true }, ...current])
+    await refreshAccounts()
     setForm({ name: '', email: '', role: 'Kasir' })
     setFormOpen(false)
-    setNotice('Akun demo berhasil ditambahkan ke daftar sementara.')
+    setNotice('Undangan akun berhasil dikirim melalui email.')
   }
 
-  const updateRole = (id: string, role: string) => {
-    setAccounts(current => current.map(account => account.id === id ? { ...account, role } : account))
-    setNotice('Hak akses akun demo diperbarui.')
+  const updateRole = async (id: string, role: string) => {
+    const response = await fetch('/api/users', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: id, role }) })
+    if (!response.ok) {
+      setNotice('Role akun tidak dapat diperbarui.')
+      return
+    }
+    await refreshAccounts()
+    setNotice('Hak akses akun berhasil diperbarui.')
   }
 
-  const toggleActive = (account: ManagedAccount) => {
-    if (account.email.toLowerCase() === user?.email.toLowerCase()) return
-    setAccounts(current => current.map(item => item.id === account.id ? { ...item, active: !item.active } : item))
-    setNotice(account.active ? 'Akun demo dinonaktifkan.' : 'Akun demo diaktifkan kembali.')
+  const toggleActive = async (account: ManagedAccount) => {
+    if (account.id === user?.id) return
+    const response = await fetch('/api/users', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: account.id, isActive: !account.active }) })
+    if (!response.ok) {
+      setNotice('Status akun tidak dapat diperbarui.')
+      return
+    }
+    await refreshAccounts()
+    setNotice(account.active ? 'Akun dinonaktifkan.' : 'Akun diaktifkan kembali.')
   }
 
-  const removeAccount = (account: ManagedAccount) => {
-    if (account.email.toLowerCase() === user?.email.toLowerCase()) return
-    if (!window.confirm(`Hapus ${account.name} dari daftar akun demo?`)) return
-    setAccounts(current => current.filter(item => item.id !== account.id))
-    setNotice('Akun demo dihapus dari daftar sementara.')
+  const removeAccount = async (account: ManagedAccount) => {
+    if (account.id === user?.id) return
+    if (!window.confirm(`Hapus akun ${account.name}? Pengguna tidak dapat masuk setelah akun dihapus.`)) return
+    const response = await fetch(`/api/users?userId=${encodeURIComponent(account.id)}`, { method: 'DELETE' })
+    if (!response.ok) {
+      setNotice('Akun tidak dapat dihapus.')
+      return
+    }
+    await refreshAccounts()
+    setNotice('Akun pengguna berhasil dihapus.')
   }
 
-  if (!ready || !user) {
+  if (authLoading || !user) {
     return <div className="app-loading"><Image src="/tosmart-full.png" alt="" width={115} height={38} className="loading-logo"/><span>Menyiapkan Tosmart…</span></div>
   }
 
@@ -131,7 +150,9 @@ export default function UserManagementWorkspace() {
             </section>
           ) : (
             <>
-              <div className="users-demo-notice" role="note"><ShieldCheck size={17}/><p><b>Mode frontend demo.</b> Perubahan akun hanya tersimpan sementara di halaman ini. Pembuatan login dan penyimpanan aman akan dihubungkan setelah backend siap.</p></div>
+              <div className="users-demo-notice" role="note"><ShieldCheck size={17}/><p><b>Undangan akun tersimpan aman.</b> Perubahan role, status, dan penghapusan akun diproses lewat server dan dibatasi untuk Super Admin.</p></div>
+              {accountsError && <p className="auth-error" role="alert">Daftar akun tidak dapat dimuat. Muat ulang halaman untuk mencoba kembali.</p>}
+              {accountsLoading && <p role="status">Memuat daftar akun…</p>}
               <section className="users-metrics" aria-label="Ringkasan akun">
                 <article><span className="users-metric-icon"><Users size={17}/></span><small>Total akun</small><strong>{accounts.length}</strong><span>akun terdaftar</span></article>
                 <article><span className="users-metric-icon users-metric-active"><Check size={17}/></span><small>Akun aktif</small><strong>{activeCount}</strong><span>dapat digunakan</span></article>
@@ -140,7 +161,7 @@ export default function UserManagementWorkspace() {
               </section>
 
               <section className="panel users-table-panel" aria-labelledby="users-list-title">
-                <div className="users-panel-heading"><div><h2 id="users-list-title">Daftar pengguna</h2><p>Atur status dan peran akun demo di toko.</p></div><span className="users-total-pill">{accounts.length} akun</span></div>
+                <div className="users-panel-heading"><div><h2 id="users-list-title">Daftar pengguna</h2><p>Atur status dan peran akun tim yang terdaftar.</p></div><span className="users-total-pill">{accounts.length} akun</span></div>
                 <div className="users-toolbar">
                   <label className="users-search"><Search size={16}/><input aria-label="Cari pengguna" placeholder="Cari nama, email, atau peran…" value={query} onChange={event => setQuery(event.target.value)}/></label>
                   <label className="users-filter-label"><span className="sr-only">Filter status akun</span><select value={filter} onChange={event => setFilter(event.target.value as AccountFilter)}><option>Semua status</option><option>Aktif</option><option>Nonaktif</option></select></label>
@@ -174,13 +195,13 @@ export default function UserManagementWorkspace() {
         <section className="users-modal" role="dialog" aria-modal="true" aria-labelledby="users-modal-title">
           <div className="users-modal-head"><span className="users-modal-icon"><UserPlus size={19}/></span><button type="button" aria-label="Tutup form" onClick={() => setFormOpen(false)}><X size={18}/></button></div>
           <h2 id="users-modal-title">Tambah pengguna</h2>
-          <p className="users-modal-intro">Daftarkan profil anggota tim dan tentukan akses awalnya.</p>
+          <p className="users-modal-intro">Kirim undangan email kepada anggota tim dan tentukan role aksesnya.</p>
           <form onSubmit={registerAccount} className="users-form">
             <label>Nama lengkap<input autoFocus required maxLength={80} value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder="Contoh: Maya Lestari"/></label>
             <label>Email<input required type="email" maxLength={160} autoComplete="email" value={form.email} onChange={event => setForm(current => ({ ...current, email: event.target.value }))} placeholder="nama@toko.com"/></label>
             <label>Peran dan akses<select value={form.role} onChange={event => setForm(current => ({ ...current, role: event.target.value }))}>{roles.map(role => <option key={role}>{role}</option>)}</select></label>
-            <p className="users-form-note"><Mail size={14}/> Login belum dibuat pada prototipe ini. Akun nyata dan undangan akan aktif setelah autentikasi backend disambungkan.</p>
-            <div className="users-form-actions"><button type="button" onClick={() => setFormOpen(false)}>Batal</button><button type="submit" className="export-button"><Plus size={15}/> Tambahkan akun demo</button></div>
+            <p className="users-form-note"><Mail size={14}/> Pengguna menerima tautan undangan untuk mengatur kata sandi melalui Supabase Auth.</p>
+            <div className="users-form-actions"><button type="button" onClick={() => setFormOpen(false)}>Batal</button><button type="submit" className="export-button"><Plus size={15}/> Kirim undangan</button></div>
           </form>
         </section>
       </div>}

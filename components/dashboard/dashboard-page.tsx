@@ -5,33 +5,22 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import DashboardOverview from './dashboard-overview'
-
-type User = { name: string; email: string; role: string }
+import { useAppUser } from '@/lib/auth/use-app-user'
+import { hasFeatureAccess } from '@/lib/auth/permissions'
 
 export default function DashboardPage() {
-  const [user, setUser] = useState<User | null>(null)
-  const [ready, setReady] = useState(false)
+  const { user, isLoading } = useAppUser()
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const router = useRouter()
+  const canViewDashboard = Boolean(user && hasFeatureAccess(user.role, 'dashboard'))
 
   useEffect(() => {
-    const stored = localStorage.getItem('tosmart-session')
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored) as User)
-      } catch {
-        localStorage.removeItem('tosmart-session')
-      }
-    }
-    setReady(true)
-  }, [])
+    if (!isLoading && !user) router.replace('/login')
+    else if (user && !canViewDashboard) router.replace('/orders')
+  }, [isLoading, user, canViewDashboard, router])
 
-  useEffect(() => {
-    if (ready && !user) router.replace('/login')
-  }, [ready, user, router])
-
-  if (!ready || !user) {
+  if (isLoading || !user || !canViewDashboard) {
     return (
       <div className="app-loading">
         <Image src="/tosmart-full.png" alt="" width={115} height={38} className="loading-logo" />
