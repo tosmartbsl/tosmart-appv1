@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
+import InitialSetup from '@/components/auth/initial-setup'
 
 export default function RegisterPage() {
-  redirect('/login')
+  return <InitialSetup />
 }
