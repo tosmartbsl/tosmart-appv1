@@ -186,6 +186,22 @@
   white-space: nowrap;
 }
 
+.saleType {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f7f0e9;
+  color: #714b38;
+  font-size: 9px !important;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none !important;
+  white-space: nowrap;
+}
+
 .totalCell strong {
   color: #67442f;
   font-size: 13px;
