@@ -61,7 +61,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           setError('Akun belum siap atau akses sedang dinonaktifkan. Hubungi administrator toko.')
           return
         }
-        router.replace('/dashboard')
+        window.location.replace('/dashboard')
         return
       }
 
