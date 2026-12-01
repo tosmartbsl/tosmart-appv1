@@ -54,6 +54,11 @@ BEGIN
     IF locked_id IS NULL THEN
       RAISE EXCEPTION 'Purchase-order item for receipt source % does not exist', item_id USING ERRCODE = '23503';
     END IF;
+    EXECUTE 'SELECT po.id FROM purchase_orders po JOIN purchase_order_items poi ON poi.store_id = po.store_id AND poi.purchase_order_id = po.id JOIN goods_receipt_items gri ON gri.store_id = poi.store_id AND gri.purchase_order_item_id = poi.id WHERE gri.store_id = $1 AND gri.id = $2 FOR UPDATE OF po'
+      INTO locked_id USING NEW.store_id, item_id;
+    IF locked_id IS NULL THEN
+      RAISE EXCEPTION 'Purchase-order parent for receipt source % does not exist', item_id USING ERRCODE = '23503';
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -94,7 +99,15 @@ DECLARE
   old_values jsonb;
   new_values jsonb;
 BEGIN
-  IF item_table = '' THEN
+  IF TG_TABLE_NAME = 'purchase_orders' THEN
+    SELECT EXISTS (
+      SELECT 1
+      FROM ledger_receipt_sources l
+      JOIN goods_receipt_items gri ON gri.store_id = l.store_id AND gri.id = l.goods_receipt_item_id
+      JOIN purchase_order_items poi ON poi.store_id = gri.store_id AND poi.id = gri.purchase_order_item_id
+      WHERE poi.store_id = OLD.store_id AND poi.purchase_order_id = OLD.id
+    ) INTO linked;
+  ELSIF item_table = '' THEN
     EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I WHERE store_id = $1 AND %I = $2)', link_table, link_source_fk)
       INTO linked USING OLD.store_id, OLD.id;
   ELSE
@@ -160,6 +173,9 @@ FOR EACH ROW EXECUTE FUNCTION "protect_linked_ledger_source"('ledger_transfer_so
 CREATE TRIGGER "purchase_order_items_ledger_source_immutable"
 BEFORE UPDATE OR DELETE ON "purchase_order_items"
 FOR EACH ROW EXECUTE FUNCTION "protect_linked_ledger_source"('ledger_receipt_sources', 'goods_receipt_item_id', 'goods_receipt_items', 'purchase_order_item_id', 'quantity_received');
+CREATE TRIGGER "purchase_orders_ledger_source_immutable"
+BEFORE UPDATE OR DELETE ON "purchase_orders"
+FOR EACH ROW EXECUTE FUNCTION "protect_linked_ledger_source"('', '', '', '', '');
 
 -- Parent document facts used to interpret a linked source are immutable as well.
 -- Sale fulfillment status may progress independently; sale status and commercial,

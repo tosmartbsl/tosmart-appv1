@@ -40,7 +40,9 @@ INSERT INTO warehouses (id, store_id, code, name, is_transit, updated_at) VALUES
   ('10000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000001', 'DEST', 'Destination Warehouse', false, now()),
   ('10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000001', 'TRANSIT', 'Transit Warehouse', true, now());
 INSERT INTO suppliers (id, store_id, name, updated_at)
-VALUES ('10000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001', 'Test Supplier', now());
+VALUES
+  ('10000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001', 'Test Supplier', now()),
+  ('10000000-0000-0000-0000-000000000033', '10000000-0000-0000-0000-000000000001', 'Replacement Supplier', now());
 INSERT INTO purchase_orders (id, store_id, po_no, supplier_id, status, created_by_user_id, total)
 VALUES ('10000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000001', 'PO-LEDGER-1', '10000000-0000-0000-0000-000000000009', 'RECEIVED', '10000000-0000-0000-0000-000000000002', 9);
 INSERT INTO purchase_order_items (id, store_id, purchase_order_id, product_id, quantity_ordered, quantity_received, purchase_unit_name_snapshot, base_unit_name_snapshot, conversion_factor, unit_price_purchase, line_total)
@@ -174,6 +176,10 @@ SELECT pg_temp.assert_error($q$DELETE FROM goods_receipt_items WHERE id = '10000
 SELECT pg_temp.assert_error($q$UPDATE goods_receipts SET warehouse_id = '10000000-0000-0000-0000-000000000007' WHERE id = '10000000-0000-0000-0000-000000000012'$q$, '55000', 'receipt warehouse update');
 SELECT pg_temp.assert_error($q$DELETE FROM goods_receipts WHERE id = '10000000-0000-0000-0000-000000000012'$q$, '55000', 'receipt parent delete');
 SELECT pg_temp.assert_error($q$UPDATE purchase_order_items SET unit_price_purchase = 4 WHERE id = '10000000-0000-0000-0000-000000000011'$q$, '55000', 'receipt linked purchase-order price update');
+SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET po_no = 'PO-RENAMED' WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order identity update');
+SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET supplier_id = '10000000-0000-0000-0000-000000000033' WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order supplier update');
+SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET total = 10 WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order business fact update');
+SELECT pg_temp.assert_error($q$DELETE FROM purchase_orders WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order delete');
 UPDATE purchase_order_items SET quantity_received = 3 WHERE id = '10000000-0000-0000-0000-000000000011';
 
 SELECT pg_temp.assert_error($q$UPDATE inventory_adjustment_items SET quantity_delta = 3, counted_quantity = 4 WHERE id = '10000000-0000-0000-0000-000000000028'$q$, '55000', 'adjustment quantity update');

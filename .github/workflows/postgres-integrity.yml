@@ -1,0 +1,56 @@
+name: PostgreSQL Ledger Integrity
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-ledger-integrity:
+    name: PostgreSQL 16 ledger integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tosmart_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tosmart_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
+    steps:
+      - name: Check out pull request branch
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+      - name: Generate Prisma client
+        run: pnpm db:generate
+      - name: Run PostgreSQL migrations and integrity suite
+        run: bash prisma/tests/run-postgres-ledger-integrity.sh
