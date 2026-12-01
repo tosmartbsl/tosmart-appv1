@@ -64,6 +64,15 @@ enum CostSource {
   @@map("cost_source")
 }
 
+enum PaymentRefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+
+  @@map("payment_refund_status")
+}
+
 model Store {
   id        String   @id @default(uuid()) @db.Uuid
   code      String   @unique @db.VarChar(40)
@@ -687,7 +696,7 @@ model PaymentRefund {
   amount            Decimal   @db.Decimal(18, 2)
   method            String    @db.VarChar(40)
   providerReference String?   @map("provider_reference") @db.VarChar(180)
-  refundStatus      String    @map("refund_status") @db.VarChar(32)
+  refundStatus      PaymentRefundStatus @map("refund_status")
   reason            String?   @db.Text
   processedByUserId String    @map("processed_by_user_id") @db.Uuid
   refundedAt        DateTime? @map("refunded_at") @db.Timestamptz(6)

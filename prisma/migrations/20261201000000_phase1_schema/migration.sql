@@ -22,6 +22,9 @@ CREATE TYPE "stock_movement_type" AS ENUM ('SALE_OUT', 'RETURN_IN', 'RECEIPT_IN'
 -- CreateEnum
 CREATE TYPE "cost_source" AS ENUM ('RECEIPT_INVOICE', 'MANUAL_CONFIRMED', 'OTHER_APPROVED');
 
+-- CreateEnum
+CREATE TYPE "payment_refund_status" AS ENUM ('PENDING', 'SUCCEEDED', 'FAILED', 'CANCELLED');
+
 -- CreateTable
 CREATE TABLE "stores" (
     "id" UUID NOT NULL,
@@ -415,7 +418,7 @@ CREATE TABLE "payment_refunds" (
     "amount" DECIMAL(18,2) NOT NULL,
     "method" VARCHAR(40) NOT NULL,
     "provider_reference" VARCHAR(180),
-    "refund_status" VARCHAR(32) NOT NULL,
+    "refund_status" "payment_refund_status" NOT NULL,
     "reason" TEXT,
     "processed_by_user_id" UUID NOT NULL,
     "refunded_at" TIMESTAMPTZ(6),
