@@ -31,7 +31,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
       DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
-      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tosmart_test
     steps:
       - name: Check out pull request branch
         uses: actions/checkout@v4
