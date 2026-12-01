@@ -26,6 +26,14 @@ function resolveCategory(item: SaleItem, products: Product[]) {
     ?? ''
 }
 
+function getSaleType(sale: Sale, products: Product[]) {
+  const categories = (sale.items || []).map(item => resolveCategory(item, products))
+  const hasTosco = categories.includes(TOSCO_CATEGORY)
+  const hasNonTosco = categories.some(category => category !== TOSCO_CATEGORY)
+  if (hasTosco && hasNonTosco) return 'Tosco + non-Tosco'
+  return hasTosco ? 'Tosco' : 'Non-Tosco'
+}
+
 function formatDateTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
@@ -36,14 +44,13 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
   const [query, setQuery] = useState('')
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null)
 
-  const nonToscoSales = useMemo(() => sales
-    .filter(sale => sale.items?.length && !sale.items.some(item => resolveCategory(item, products) === TOSCO_CATEGORY))
-    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales, products])
+  const orderedSales = useMemo(() => [...sales]
+    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales])
 
   const visibleSales = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('id-ID')
-    if (!normalizedQuery) return nonToscoSales
-    return nonToscoSales.filter(sale => [
+    if (!normalizedQuery) return orderedSales
+    return orderedSales.filter(sale => [
       sale.invoice,
       sale.customer,
       sale.customerPhone,
@@ -51,9 +58,9 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
       sale.payment,
       ...(sale.items || []).flatMap(item => [item.name, item.sku]),
     ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery)))
-  }, [nonToscoSales, query])
+  }, [orderedSales, query])
 
-  const totalRevenue = nonToscoSales.reduce((sum, sale) => sum + sale.total, 0)
+  const totalRevenue = orderedSales.reduce((sum, sale) => sum + sale.total, 0)
 
   return (
     <section className={styles.section} aria-labelledby="pos-history-title" data-testid="pos-transaction-history">
@@ -61,8 +68,8 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
         <div className={styles.headingGroup}>
           <span className={styles.headingIcon} aria-hidden="true"><ReceiptText /></span>
           <div>
-            <h2 id="pos-history-title">Riwayat transaksi non-Tosco</h2>
-            <p>Rincian transaksi produk toko. Transaksi yang memuat menu Tosco tetap tercatat di Daftar Pesanan.</p>
+            <h2 id="pos-history-title">Riwayat transaksi Kasir POS</h2>
+            <p>Semua penjualan POS tercatat di sini, termasuk transaksi Tosco, non-Tosco, dan campuran.</p>
           </div>
         </div>
         <Link href="/sales" className={styles.allSalesLink}>Semua penjualan</Link>
@@ -81,7 +88,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
           />
         </label>
         <div className={styles.summary} aria-live="polite">
-          <span><b>{nonToscoSales.length}</b> transaksi</span>
+          <span><b>{orderedSales.length}</b> transaksi</span>
           <span>Omzet <b>{currency(totalRevenue)}</b></span>
         </div>
       </div>
@@ -92,6 +99,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
             const expanded = expandedInvoice === sale.invoice
             const detailsId = `pos-history-details-${index}`
             const itemSubtotal = (sale.items || []).reduce((sum, item) => sum + item.price * item.quantity, 0)
+            const saleType = getSaleType(sale, products)
 
             return (
               <article className={styles.transaction} key={`${sale.invoice}-${sale.date}`} data-testid={`pos-history-row-${sale.invoice}`}>
@@ -106,6 +114,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
                   <span className={styles.summaryCell}>
                     <small>No. transaksi</small>
                     <strong>{sale.invoice}</strong>
+                    <span className={styles.saleType}>{saleType}</span>
                   </span>
                   <span className={styles.summaryCell}>
                     <small>Waktu</small>
@@ -165,8 +174,8 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
       ) : (
         <div className={styles.empty} data-testid="pos-history-empty">
           <span className={styles.emptyIcon} aria-hidden="true"><ReceiptText /></span>
-          <strong>{query ? 'Transaksi tidak ditemukan' : 'Belum ada transaksi non-Tosco'}</strong>
-          <p>{query ? 'Coba kata kunci lain atau kosongkan pencarian.' : 'Transaksi yang hanya berisi produk selain menu Tosco akan muncul di sini setelah pembayaran berhasil.'}</p>
+          <strong>{query ? 'Transaksi tidak ditemukan' : 'Belum ada transaksi penjualan'}</strong>
+          <p>{query ? 'Coba kata kunci lain atau kosongkan pencarian.' : 'Transaksi yang berhasil dibayar melalui Kasir POS akan muncul di sini.'}</p>
           {query && <button type="button" onClick={() => setQuery('')}>Hapus pencarian</button>}
         </div>
       )}
