@@ -3,39 +3,48 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import useSWR from 'swr'
 import { Activity, ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, CircleDollarSign, ClipboardList, Download, FileText, Package, Plus, Search, ShieldAlert, ShoppingCart, Truck, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
+import { ensureToscoProducts } from '@/lib/tosco'
 import { getProductUnitOptions } from '@/lib/product-units'
 import { calculateMovingAverageHpp, isValidInventoryQuantity, normalizeStockQuantity, toStockQuantity } from '@/lib/inventory-cost'
-import { createClient } from '@/lib/supabase/client'
-import { useAppUser } from '@/lib/auth/use-app-user'
-import { featureForPath, hasFeatureAccess } from '@/lib/auth/permissions'
-import { fetchCatalogData, fetchSales, fetchPurchases, fetchInventoryMovements, type CatalogProduct, type SaleRecord, type PurchaseRecord, type InventoryMovementRecord } from '@/lib/data/tosmart-data'
 import PurchaseLinesEditor, { type PurchaseLineDraft } from './purchase-lines-editor'
 
-type User = { id: string; name: string; email: string; role: string }
-type Product = CatalogProduct
-type Sale = SaleRecord
-type Purchase = PurchaseRecord
-type Movement = InventoryMovementRecord
+type User = { name: string; email: string; role: string }
+type Product = { id: number; name: string; sku: string; category: string; price: number; cost: number; stock: number; min: number; status: boolean; unit: string; purchaseUnits?: { name: string; factor: number }[] }
+type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
+type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; customer?: string; cashier?: string; items?: SaleItem[] }
+type Purchase = { id: string; supplier: string; date: string; total: number; note?: string; status: 'Draft' | 'Pending' | 'Approved' | 'Ordered' | 'Partially Received' | 'Received' | 'Cancelled'; items: { productId: number; name: string; quantity: number; received: number; price: number; purchaseUnit?: string; stockUnit?: string; conversionFactor?: number; sellingPrice?: number; sellingPriceUnit?: 'purchase' | 'stock' }[] }
+type Movement = { id: string; date: string; product: string; sku: string; kind: string; quantity: number; reason: string; warehouse: string }
+const initialProducts: Product[] = [
+  { id: 1, name: 'Beras Premium 5 kg', sku: 'BRG-001', category: 'Sembako', price: 78500, cost: 65000, stock: 42, min: 10, status: true, unit: 'Karung' },
+  { id: 2, name: 'Minyak Goreng 2 L', sku: 'BRG-014', category: 'Sembako', price: 36800, cost: 31500, stock: 8, min: 12, status: true, unit: 'Botol' },
+  { id: 3, name: 'Gula Pasir 1 kg', sku: 'BRG-006', category: 'Sembako', price: 16800, cost: 14200, stock: 36, min: 10, status: true, unit: 'Pack' },
+  { id: 4, name: 'Susu UHT Full Cream', sku: 'BRG-032', category: 'Minuman', price: 18500, cost: 14800, stock: 27, min: 8, status: true, unit: 'Kotak' },
+  { id: 5, name: 'Telur Ayam 1 kg', sku: 'BRG-008', category: 'Produk segar', price: 29500, cost: 25000, stock: 19, min: 8, status: true, unit: 'Tray' },
+  { id: 6, name: 'Air Mineral 600 ml', sku: 'MIN-011', category: 'Minuman', price: 4500, cost: 2800, stock: 64, min: 18, status: true, unit: 'Botol' },
+  { id: 7, name: 'Roti Tawar Gandum', sku: 'ROT-003', category: 'Roti & bakery', price: 19800, cost: 15500, stock: 12, min: 6, status: true, unit: 'Pack' },
+  { id: 8, name: 'Pisang Cavendish 1 sisir', sku: 'BUA-016', category: 'Produk segar', price: 22900, cost: 17200, stock: 15, min: 5, status: true, unit: 'Sisir' },
+]
 const rupiah = (value: number) => `Rp ${Math.round(value).toLocaleString('id-ID')}`
 const formatQuantity = (value: number) => value.toLocaleString('id-ID', { maximumFractionDigits: 3 })
+const read = <T,>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback } catch { return fallback } }
+const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value))
 const labelMap: Record<string, string> = { '/inventory': 'Inventori', '/sales': 'Penjualan', '/purchases': 'Pembelian' }
 const links = [{ href: '/inventory', label: 'Produk & inventori', icon: Package }, { href: '/inventory/adjustments', label: 'Penyesuaian stok', icon: ArrowLeftRight }, { href: '/inventory/low-stock', label: 'Stok menipis', icon: ShieldAlert }, { href: '/sales', label: 'Riwayat penjualan', icon: CircleDollarSign }, { href: '/sales/returns', label: 'Retur penjualan', icon: ArrowDown }, { href: '/sales/invoices', label: 'Faktur', icon: FileText }, { href: '/purchases', label: 'Pesanan pembelian', icon: ShoppingCart }, { href: '/purchases/suppliers', label: 'Pemasok', icon: Truck }]
 
 export default function PhaseThreeWorkspace() {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, isLoading: authLoading } = useAppUser()
+  const [user, setUser] = useState<User | null>(null)
+  const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const { data: catalogData, isLoading: catalogLoading, mutate: refreshCatalog } = useSWR(user ? 'tosmart:catalog' : null, fetchCatalogData, { shouldRetryOnError: false })
-  const { data: sales = [], mutate: refreshSales } = useSWR<Sale[]>(user ? 'tosmart:sales' : null, fetchSales, { shouldRetryOnError: false })
-  const { data: purchases = [], mutate: refreshPurchases } = useSWR(user ? 'tosmart:purchases' : null, fetchPurchases, { shouldRetryOnError: false })
-  const { data: movements = [], mutate: refreshMovements } = useSWR<Movement[]>(user ? 'tosmart:inventory-movements' : null, fetchInventoryMovements, { shouldRetryOnError: false })
-  const products = (catalogData?.products || []) as Product[]
+  const [products, setProducts] = useState<Product[]>(initialProducts)
+  const [sales, setSales] = useState<Sale[]>([])
+  const [purchases, setPurchases] = useState<Purchase[]>([])
   const [purchaseLines, setPurchaseLines] = useState<PurchaseLineDraft[]>([])
+  const [movements, setMovements] = useState<Movement[]>([])
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [dialog, setDialog] = useState<'adjust' | 'transfer' | 'purchase' | 'return' | 'receive' | null>(null)
@@ -46,12 +55,21 @@ export default function PhaseThreeWorkspace() {
   const subpage = pathname.split('/')[2] || ''
   const title = section === 'inventory' ? 'Inventori' : section === 'sales' ? 'Penjualan' : 'Pembelian'
 
-  const feature = featureForPath(pathname)
-  const routeAllowed = Boolean(user && (!feature || hasFeatureAccess(user.role, feature)))
   useEffect(() => {
-    if (!authLoading && !user) router.replace('/login')
-    else if (user && feature && !routeAllowed) router.replace(hasFeatureAccess(user.role, 'dashboard') ? '/dashboard' : '/orders')
-  }, [authLoading, user, feature, routeAllowed, router])
+    const raw = localStorage.getItem('tosmart-session')
+    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
+    const savedProducts = ensureToscoProducts(read('tosmart-products', initialProducts))
+    setProducts(savedProducts)
+    setSales(read<Sale[]>('tosmart-sales', []))
+    setPurchases(read<Purchase[]>('tosmart-purchases', []))
+    setMovements(read<Movement[]>('tosmart-stock-movements', []))
+    setReady(true)
+  }, [])
+  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
+  useEffect(() => { if (ready) write('tosmart-products', products) }, [products, ready])
+  useEffect(() => { if (ready) write('tosmart-sales', sales) }, [sales, ready])
+  useEffect(() => { if (ready) write('tosmart-purchases', purchases) }, [purchases, ready])
+  useEffect(() => { if (ready) write('tosmart-stock-movements', movements) }, [movements, ready])
   const visibleProducts = useMemo(() => products.filter(product => `${product.name} ${product.sku}`.toLowerCase().includes(query.toLowerCase())), [products, query])
   const purchaseTotal = purchaseLines.reduce((sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.purchasePrice) || 0), 0)
   const tell = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 3000) }
@@ -77,29 +95,26 @@ export default function PhaseThreeWorkspace() {
     if (!product) { tell('Semua produk sudah ditambahkan ke pesanan ini.'); return }
     setPurchaseLines(current => [...current, makePurchaseLine(product)])
   }
-  const saveMovement = async (event: React.FormEvent) => {
+  const saveMovement = (event: React.FormEvent) => {
     event.preventDefault()
     const product = products.find(item => item.id === Number(form.productId))
     const amount = Number(form.quantity)
-    if (!product || !isValidInventoryQuantity(amount) || amount <= 0) { tell('Pilih produk dan masukkan jumlah positif dengan maksimal 3 angka desimal.'); return }
+    if (!product || !Number.isInteger(amount) || amount <= 0) { tell('Pilih produk dan masukkan jumlah bilangan bulat di atas 0.'); return }
     const isTransfer = dialog === 'transfer'
     const delta = isTransfer ? 0 : form.type === 'Tambah stok' ? amount : form.type === 'Kurangi stok' ? -amount : amount - product.stock
     if (isTransfer && form.sourceWarehouse === form.destinationWarehouse) { tell('Gudang asal dan tujuan harus berbeda.'); return }
     if ((isTransfer && product.stock < amount) || product.stock + delta < 0) { tell('Stok tidak mencukupi untuk penyesuaian ini.'); return }
-    try {
-      const supabase = createClient()
-      const result = isTransfer
-        ? await supabase.rpc('transfer_inventory', { p_product_id: product.id, p_quantity: amount, p_source: form.sourceWarehouse, p_destination: form.destinationWarehouse })
-        : await supabase.rpc('adjust_inventory', { p_product_id: product.id, p_delta: delta, p_kind: form.type, p_reason: form.reason.trim() || 'Penyesuaian stok', p_warehouse: form.warehouse })
-      if (result.error) throw result.error
-      await Promise.all([refreshCatalog(), refreshMovements()])
-      setDialog(null)
-      tell(isTransfer ? 'Transfer stok berhasil dicatat untuk kedua gudang.' : 'Penyesuaian stok tersimpan dan saldo inventori diperbarui.')
-    } catch {
-      tell('Perubahan stok tidak dapat disimpan. Periksa saldo dan akses inventori lalu coba kembali.')
-    }
+    if (delta) setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: item.stock + delta } : item))
+    const timestamp = Date.now()
+    const date = new Date().toISOString()
+    const movementRows: Movement[] = isTransfer ? [
+      { id: `MOV-${timestamp}-out`, date, product: product.name, sku: product.sku, kind: 'Transfer keluar', quantity: -amount, reason: `${form.sourceWarehouse} → ${form.destinationWarehouse}`, warehouse: form.sourceWarehouse },
+      { id: `MOV-${timestamp}-in`, date, product: product.name, sku: product.sku, kind: 'Transfer masuk', quantity: amount, reason: `${form.sourceWarehouse} → ${form.destinationWarehouse}`, warehouse: form.destinationWarehouse },
+    ] : [{ id: `MOV-${timestamp}`, date, product: product.name, sku: product.sku, kind: form.type, quantity: delta, reason: form.reason.trim() || 'Penyesuaian stok', warehouse: form.warehouse }]
+    setMovements(current => [...movementRows, ...current])
+    setDialog(null); tell(isTransfer ? 'Transfer stok berhasil dicatat untuk kedua gudang.' : 'Penyesuaian stok tersimpan dan saldo inventori diperbarui.')
   }
-  const createPurchase = async (event: React.FormEvent) => {
+  const createPurchase = (event: React.FormEvent) => {
     event.preventDefault()
     const productIds = purchaseLines.map(line => Number(line.productId))
     const validLines = purchaseLines.map(line => {
@@ -113,21 +128,12 @@ export default function PhaseThreeWorkspace() {
       return { product, quantity, conversionFactor, purchasePrice, sellingPrice, purchaseUnit: line.purchaseUnit, valid }
     })
     if (!form.supplier.trim() || !validLines.length || validLines.some(line => !line.valid) || new Set(productIds).size !== productIds.length) { tell('Lengkapi vendor dan setiap item dengan satuan kemasan produk, jumlah, serta harga yang valid. Jumlah dan konversi maksimal 3 angka desimal.'); return }
-    const items = validLines.map(({ product, quantity, conversionFactor, purchasePrice, sellingPrice, purchaseUnit }) => ({ product_id: product!.id, quantity, conversion_factor: conversionFactor, purchase_price: purchasePrice, purchase_unit: purchaseUnit, selling_price: sellingPrice ?? null, selling_price_unit: sellingPrice === undefined ? null : 'purchase' }))
-    try {
-      const { error } = await createClient().rpc('create_purchase', { p_supplier: form.supplier.trim(), p_note: form.reason.trim(), p_items: items })
-      if (error) throw error
-      await refreshPurchases()
-      setDialog(null)
-      tell('Pesanan pembelian dibuat. Stok dan HPP berubah setelah tiap item diterima.')
-    } catch {
-      tell('Pesanan pembelian tidak dapat dibuat. Periksa vendor, satuan, dan harga lalu coba kembali.')
-    }
+    const items = validLines.map(({ product, quantity, conversionFactor, purchasePrice, sellingPrice, purchaseUnit }) => ({ productId: product!.id, name: product!.name, quantity, received: 0, price: purchasePrice, purchaseUnit, stockUnit: product!.unit, conversionFactor, sellingPrice, sellingPriceUnit: sellingPrice === undefined ? undefined : 'purchase' as const }))
+    const purchase: Purchase = { id: `PO-${new Date().toISOString().slice(0,10).replaceAll('-', '')}-${String(purchases.length + 1).padStart(3, '0')}`, supplier: form.supplier.trim(), date: new Date().toISOString(), total: Math.round(items.reduce((sum, item) => sum + item.quantity * item.price, 0)), note: form.reason.trim() || undefined, status: 'Pending', items }
+    setPurchases(current => [purchase, ...current]); setDialog(null); tell('Pesanan pembelian dibuat. Stok dan HPP berubah setelah tiap item diterima.')
   }
-  const approvePurchase = async (purchase: Purchase) => {
-    const { error } = await createClient().rpc('approve_purchase', { p_purchase_id: purchase.id })
-    if (error) { tell('Pesanan tidak dapat disetujui. Periksa status dan akses.'); return }
-    await refreshPurchases()
+  const approvePurchase = (purchase: Purchase) => {
+    setPurchases(current => current.map(item => item.id === purchase.id ? { ...item, status: 'Approved' } : item))
     tell(`Pesanan ${purchase.id} disetujui. Stok bertambah setelah barang diterima.`)
   }
   const openReceive = (purchase: Purchase) => {
@@ -147,35 +153,40 @@ export default function PhaseThreeWorkspace() {
     const product = products.find(item => item.id === Number(productId))
     setForm(current => ({ ...current, productId, purchaseUnit: product?.unit || 'unit', conversionFactor: '1', purchasePrice: product ? String(product.cost) : '', sellingPrice: '' }))
   }
-  const processReceive = async (event: React.FormEvent) => {
+  const processReceive = (event: React.FormEvent) => {
     event.preventDefault()
     if (!selectedPurchase) return
     const line = selectedPurchase.items.find(item => item.productId === Number(form.productId))
     const quantity = Number(form.quantity)
     const remaining = line ? line.quantity - line.received : 0
     if (!line || !isValidInventoryQuantity(quantity) || quantity > remaining + 0.000001) { tell(`Jumlah penerimaan harus lebih dari 0 dan tidak melebihi sisa ${formatQuantity(remaining)} ${line?.purchaseUnit || 'satuan'}.`); return }
-    try {
-      const { error } = await createClient().rpc('receive_purchase_item', { p_purchase_id: selectedPurchase.id, p_product_id: line.productId, p_quantity: quantity, p_warehouse: form.warehouse })
-      if (error) throw error
-      await Promise.all([refreshCatalog(), refreshPurchases(), refreshMovements()])
-      setDialog(null)
-      setSelectedPurchase(null)
-      tell('Penerimaan tersimpan. Stok, HPP rata-rata, dan status pesanan diperbarui.')
-    } catch {
-      tell('Barang tidak dapat diterima. Periksa sisa pesanan dan status persetujuan.')
-    }
+    const product = products.find(item => item.id === line.productId)
+    if (!product) { tell('Produk tidak ditemukan di inventori.'); return }
+    const conversionFactor = Number.isFinite(line.conversionFactor) && Number(line.conversionFactor) > 0 ? Number(line.conversionFactor) : 1
+    const stockQuantity = toStockQuantity(quantity, conversionFactor)
+    const updatedItems = selectedPurchase.items.map(item => item.productId === line.productId ? { ...item, received: normalizeStockQuantity(item.received + quantity) } : item)
+    const complete = updatedItems.every(item => item.received >= item.quantity - 0.000001)
+    setProducts(current => current.map(item => {
+      if (item.id !== line.productId) return item
+      const nextStock = normalizeStockQuantity(item.stock + stockQuantity)
+      const nextCost = calculateMovingAverageHpp({ currentStock: item.stock, currentHpp: item.cost, purchaseQuantity: quantity, purchasePrice: line.price, unitsPerPurchase: conversionFactor })
+      const nextPrice = line.sellingPrice && line.sellingPrice > 0 ? Math.round(line.sellingPrice / (line.sellingPriceUnit === 'purchase' ? conversionFactor : 1)) : item.price
+      return { ...item, stock: nextStock, cost: nextCost, price: nextPrice, status: true }
+    }))
+    const stockUnit = line.stockUnit || product.unit
+    setMovements(current => [{ id: `MOV-${Date.now()}-${line.productId}`, date: new Date().toISOString(), product: line.name, sku: product.sku, kind: 'Penerimaan pembelian', quantity: stockQuantity, reason: `${selectedPurchase.id} · ${formatQuantity(quantity)} ${line.purchaseUnit || stockUnit}`, warehouse: form.warehouse }, ...current])
+    setPurchases(current => current.map(item => item.id === selectedPurchase.id ? { ...item, items: updatedItems, status: complete ? 'Received' : 'Partially Received' } : item))
+    setDialog(null); setSelectedPurchase(null); tell(`${formatQuantity(stockQuantity)} ${stockUnit} diterima. Saldo stok dan HPP rata-rata per satuan stok diperbarui${complete ? '.' : '; sisa pesanan masih menunggu.'}`)
   }
-  const returnSale = async (sale: Sale) => {
-    if (!sale.items.length) { tell('Detail item transaksi tidak tersedia, jadi retur tidak dapat diproses.'); return }
-    const { error } = await createClient().rpc('return_sale', { p_sale_id: sale.id })
-    if (error) { tell('Retur tidak dapat diproses. Transaksi mungkin sudah diretur atau akses ditolak.'); return }
-    await Promise.all([refreshCatalog(), refreshSales(), refreshMovements()])
-    setDialog(null)
-    setSelectedSale(null)
-    tell('Retur diproses. Stok produk yang dikembalikan sudah bertambah.')
+  const returnSale = (sale: Sale) => {
+    if (!sale.items?.length) { tell('Detail item transaksi lama tidak tersedia, jadi stok tidak diubah. Transaksi POS baru sudah menyertakan detail untuk retur.'); return }
+    setProducts(current => current.map(product => { const line = sale.items?.find(item => item.id === product.id); return line ? { ...product, stock: product.stock + line.quantity } : product }))
+    setMovements(current => [...(sale.items || []).map(item => ({ id: `RET-${Date.now()}-${item.id}`, date: new Date().toISOString(), product: item.name, sku: item.sku, kind: 'Retur penjualan', quantity: item.quantity, reason: sale.invoice, warehouse: 'Gudang Utama' })), ...current])
+    setSales(current => current.map(item => item.invoice === sale.invoice ? { ...item, status: 'Diretur' } : item))
+    setDialog(null); setSelectedSale(null); tell('Retur diproses. Stok produk yang dikembalikan sudah bertambah.')
   }
 
-  if (authLoading || catalogLoading || !user || !routeAllowed) return <div className="app-loading">Menyiapkan Tosmart…</div>
+  if (!ready || !user) return <div className="app-loading">Menyiapkan Tosmart…</div>
   const lowStock = products.filter(item => item.stock <= item.min)
   const inventoryValue = products.reduce((sum, item) => sum + item.cost * item.stock, 0)
   const isInventory = section === 'inventory'

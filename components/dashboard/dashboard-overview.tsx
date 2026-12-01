@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import useSWR from 'swr'
-import { fetchCatalogData, fetchSales, fetchPurchases, type CatalogProduct, type SaleRecord, type PurchaseRecord } from '@/lib/data/tosmart-data'
 import {
   Area,
   AreaChart,
@@ -48,12 +46,40 @@ import { TOSCO_CATEGORY } from '@/lib/tosco'
 import styles from './dashboard-overview.module.css'
 
 type User = { name: string; email: string; role: string }
-type Product = CatalogProduct
-type SaleItem = SaleRecord['items'][number]
-type Sale = SaleRecord
-type Purchase = PurchaseRecord
+type Product = {
+  id: number
+  name: string
+  sku: string
+  category: string
+  price: number
+  cost: number
+  stock: number
+  min: number
+  status?: boolean
+  unit?: string
+}
+type SaleItem = {
+  id: number
+  name: string
+  sku: string
+  quantity: number
+  price: number
+  category?: string
+}
+type Sale = {
+  invoice: string
+  date: string
+  total: number
+  payment: string
+  status?: string
+  customer?: string
+  cashier?: string
+  items?: SaleItem[]
+}
+type Purchase = { id: string; supplier: string; date: string; total: number; status?: string }
 type Range = 'today' | 'week' | 'month' | 'year'
 type DateWindow = { start: Date; end: Date }
+type DashboardSnapshot = { sales: Sale[]; purchases: Purchase[]; products: Product[]; categories: string[] }
 type Trend = { label: string; direction: 'up' | 'down' | 'flat' }
 type Metric = {
   label: string
@@ -105,6 +131,25 @@ const CATEGORY_CHART_CONFIG = {
 
 const formatCurrency = (value: number) => `Rp ${Math.round(value || 0).toLocaleString('id-ID')}`
 const formatNumber = (value: number) => Math.round(value || 0).toLocaleString('id-ID')
+
+function readStoredArray<T>(key: string): T[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(value) ? value as T[] : []
+  } catch {
+    return []
+  }
+}
+
+function loadDashboardSnapshot(): DashboardSnapshot {
+  const savedCategories = readStoredArray<string>('tosmart-categories')
+  return {
+    sales: readStoredArray<Sale>('tosmart-sales'),
+    purchases: readStoredArray<Purchase>('tosmart-purchases'),
+    products: readStoredArray<Product>('tosmart-products'),
+    categories: savedCategories.length ? savedCategories : DEFAULT_CATEGORIES,
+  }
+}
 
 function startOfDay(date: Date) {
   const result = new Date(date)
@@ -300,28 +345,35 @@ function MetricCard({ metric }: { metric: Metric }) {
 
 export default function DashboardOverview({ user }: { user: User }) {
   const [range, setRange] = useState<Range>('week')
+  const [sales, setSales] = useState<Sale[]>([])
+  const [purchases, setPurchases] = useState<Purchase[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [storedCategories, setStoredCategories] = useState<string[]>(DEFAULT_CATEGORIES)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
-  const { data: sales = [], error: salesError, mutate: refreshSales } = useSWR<Sale[]>('tosmart:sales', fetchSales, { shouldRetryOnError: false })
-  const { data: purchases = [], error: purchasesError, mutate: refreshPurchases } = useSWR<Purchase[]>('tosmart:purchases', fetchPurchases, { shouldRetryOnError: false })
-  const { data: catalogData, error: catalogError, mutate: refreshCatalog } = useSWR<Awaited<ReturnType<typeof fetchCatalogData>>>('tosmart:catalog', fetchCatalogData, { shouldRetryOnError: false })
-  const products = (catalogData?.products || []) as Product[]
-  const storedCategories = catalogData?.categories || DEFAULT_CATEGORIES
 
-  const refreshDashboard = useCallback(async () => {
-    await Promise.all([refreshSales(), refreshPurchases(), refreshCatalog()])
+  const refreshDashboard = useCallback(() => {
+    const snapshot = loadDashboardSnapshot()
+    setSales(snapshot.sales)
+    setPurchases(snapshot.purchases)
+    setProducts(snapshot.products)
+    setStoredCategories(snapshot.categories)
     const refreshedAt = new Date()
     setUpdatedAt(refreshedAt)
     setNow(refreshedAt)
-  }, [refreshSales, refreshPurchases, refreshCatalog])
+  }, [])
 
   useEffect(() => {
-    if (salesError || purchasesError || catalogError) return
-    const refreshedAt = new Date()
-    setUpdatedAt(refreshedAt)
-    setNow(refreshedAt)
-  }, [sales, purchases, catalogData, salesError, purchasesError, catalogError])
+    refreshDashboard()
+    const refreshOnStorageChange = () => refreshDashboard()
+    window.addEventListener('storage', refreshOnStorageChange)
+    window.addEventListener('tosmart:data-updated', refreshOnStorageChange)
+    return () => {
+      window.removeEventListener('storage', refreshOnStorageChange)
+      window.removeEventListener('tosmart:data-updated', refreshOnStorageChange)
+    }
+  }, [refreshDashboard])
 
   const productsById = useMemo(() => new Map(products.map((product) => [Number(product.id), product])), [products])
   const productsBySku = useMemo(() => new Map(products.map((product) => [product.sku.toLocaleLowerCase('id-ID'), product])), [products])
@@ -691,7 +743,6 @@ export default function DashboardOverview({ user }: { user: User }) {
         </Card>
       </div>
 
-      {(salesError || purchasesError || catalogError) && <p className="auth-error" role="alert">Sebagian data dashboard tidak dapat dimuat dari database. Muat ulang untuk mencoba kembali.</p>}
       <footer className={styles.dashboardFooter}>
         <span><i /> Data berasal dari transaksi dan inventori Tosmart</span>
         <span>
