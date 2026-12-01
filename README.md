@@ -24,6 +24,12 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Stock ledger source immutability
+
+After a typed source link is recorded, its source item and relevant parent-document facts are immutable at the PostgreSQL layer. `stock_ledger` and typed source links are append-only; corrections must use a new business document with a valid typed source link and a compensating ledger entry. Permitted lifecycle exceptions are the sale return accumulator, sale fulfillment status, received quantity on a purchase-order item, and the transfer transition from `DISPATCHED` to `RECEIVED`.
+
+The database integration suite is `prisma/tests/ledger-source-immutability.sql`. Run it only against a disposable local database named `tosmart_test` or `tosmart_test_<suffix>` with a loopback host, using `bash prisma/tests/run-postgres-ledger-integrity.sh`. Set `TEST_DATABASE_URL` to that local database URL; if `psql` is available only inside Docker, set `PG_TEST_CONTAINER` to the running local container name. The runner rejects non-local hosts and does not reset or drop databases.
+
 ## Learn More
 
 To learn more, take a look at the following resources:
