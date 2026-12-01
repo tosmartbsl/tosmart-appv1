@@ -70,8 +70,8 @@ INSERT INTO goods_receipts (id, store_id, receipt_no, purchase_order_id, warehou
 VALUES ('10000000-0000-0000-0000-000000000062', '10000000-0000-0000-0000-000000000001', 'GR-RACE', '10000000-0000-0000-0000-000000000060', '10000000-0000-0000-0000-000000000006', 'RECEIVED', '10000000-0000-0000-0000-000000000002');
 INSERT INTO goods_receipt_items (id, store_id, goods_receipt_id, purchase_order_item_id, quantity_purchase_unit, conversion_factor_snapshot, quantity_base_unit, unit_cost_purchase_actual, unit_cost_base_actual, cost_source)
 VALUES
- ('10000000-0000-0000-0000-000000000063', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000062', '10000000-0000-0000-0000-000000000061', 1, 1, 1, 3, 3, 'RECEIPT_INVOICE'),
- ('10000000-0000-0000-0000-000000000073', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000062', '10000000-0000-0000-0000-000000000061', 1, 1, 1, 3, 3, 'RECEIPT_INVOICE');
+ ('10000000-0000-0000-0000-000000000063', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000062', '10000000-0000-0000-0000-000000000061', 1, 1, 1, 2, 2, 'RECEIPT_INVOICE'),
+ ('10000000-0000-0000-0000-000000000073', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000062', '10000000-0000-0000-0000-000000000061', 1, 1, 1, 2, 2, 'RECEIPT_INVOICE');
 INSERT INTO warehouse_transfers (id, store_id, transfer_no, source_warehouse_id, destination_warehouse_id, transit_warehouse_id, status, created_by_user_id)
 VALUES ('10000000-0000-0000-0000-000000000064', '10000000-0000-0000-0000-000000000001', 'TR-RACE', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000008', 'DISPATCHED', '10000000-0000-0000-0000-000000000002');
 INSERT INTO warehouse_transfer_items (id, store_id, transfer_id, product_id, quantity, hpp_snapshot)
@@ -106,6 +106,7 @@ COMMIT;" >"/tmp/tosmart-ledger-race-writer-$ledger_id.log" 2>&1
   fi
   if psql_run -c "$update_sql" >"/tmp/tosmart-ledger-race-update-$ledger_id.log" 2>&1; then
     wait "$writer_pid" || true
+    cat "/tmp/tosmart-ledger-race-writer-$ledger_id.log"
     echo "FAIL: concurrent mutation was accepted for $label." >&2
     exit 1
   fi
