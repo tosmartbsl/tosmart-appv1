@@ -24,19 +24,25 @@ EXCEPTION WHEN OTHERS THEN
   END IF;
 END;
 $$;
-CREATE FUNCTION pg_temp.assert_source_pair_rejected(ledger_statement text, link_statement text, label text)
+CREATE FUNCTION pg_temp.assert_source_pair_rejected(ledger_statement text, link_statement text, expected_state text, label text)
 RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
   actual_state text;
+  actual_message text;
 BEGIN
   BEGIN
     EXECUTE ledger_statement;
     EXECUTE link_statement;
     RAISE EXCEPTION 'Expected source pair to be rejected: %', label USING ERRCODE = 'P0001';
-  EXCEPTION WHEN check_violation OR unique_violation THEN
-    RAISE NOTICE 'PASS: % rejected atomically', label;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS actual_state = RETURNED_SQLSTATE, actual_message = MESSAGE_TEXT;
+    IF actual_state = expected_state THEN
+      RAISE NOTICE 'PASS: % rejected atomically with SQLSTATE %', label, actual_state;
+    ELSE
+      RAISE EXCEPTION 'FAIL: % returned SQLSTATE %, expected %; database message: %', label, actual_state, expected_state, actual_message USING ERRCODE = 'P0001';
+    END IF;
   END;
 END;
 $$;
@@ -121,7 +127,6 @@ DELETE FROM return_items WHERE id = '10000000-0000-0000-0000-000000000025';
 UPDATE goods_receipt_items SET unit_cost_purchase_actual = 4, unit_cost_base_actual = 4 WHERE id = '10000000-0000-0000-0000-000000000027';
 DELETE FROM goods_receipt_items WHERE id = '10000000-0000-0000-0000-000000000027';
 UPDATE inventory_adjustment_items SET counted_quantity = 3, quantity_delta = 2 WHERE id = '10000000-0000-0000-0000-000000000029';
-DELETE FROM inventory_adjustment_items WHERE id = '10000000-0000-0000-0000-000000000029';
 UPDATE warehouse_transfer_items SET quantity = 3 WHERE id = '10000000-0000-0000-0000-000000000032';
 DELETE FROM warehouse_transfer_items WHERE id = '10000000-0000-0000-0000-000000000032';
 
@@ -129,17 +134,18 @@ DELETE FROM warehouse_transfer_items WHERE id = '10000000-0000-0000-0000-0000000
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000079', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', 1, 'RETURN_IN', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_return_sources (ledger_id, store_id, return_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000079', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000077', '10000000-0000-0000-0000-000000000005')$q$,
-  'VOIDED return ledger source');
+  '23514', 'VOIDED return ledger source');
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000080', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', 1, 'RETURN_IN', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_return_sources (ledger_id, store_id, return_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000080', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000078', '10000000-0000-0000-0000-000000000005')$q$,
-  'unposted return ledger source');
+  '23514', 'unposted return ledger source');
 
 -- Draft adjustment is not postable; POSTED adjustment below remains valid.
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000083', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', 1, 'ADJUSTMENT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_adjustment_sources (ledger_id, store_id, inventory_adjustment_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000083', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000029', '10000000-0000-0000-0000-000000000005')$q$,
-  'DRAFT adjustment ledger source');
+  '23514', 'DRAFT adjustment ledger source');
+DELETE FROM inventory_adjustment_items WHERE id = '10000000-0000-0000-0000-000000000029';
 
 -- Payment changes are allowed only when successful refunds remain covered.
 INSERT INTO payments (id, store_id, sale_id, method, amount, payment_status) VALUES
@@ -171,7 +177,7 @@ INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, prod
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000092', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000008', -2, 'TRANSFER_DISPATCH', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000092', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000031', '10000000-0000-0000-0000-000000000005', 'DISPATCH_OUT')$q$,
-  'duplicate DISPATCH_OUT stage');
+  '23505', 'duplicate DISPATCH_OUT stage');
 
 -- The transfer's allowed dispatch-to-receipt lifecycle advances once dispatch is linked.
 UPDATE warehouse_transfers SET status = 'RECEIVED', received_by_user_id = '10000000-0000-0000-0000-000000000002', received_at = now() WHERE id = '10000000-0000-0000-0000-000000000016';
@@ -183,31 +189,31 @@ INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, prod
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000089', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000089', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'receive from transfer not yet dispatched/received');
+  '23514', 'receive from transfer not yet dispatched/received');
 UPDATE warehouse_transfers SET status = 'DISPATCHED' WHERE id = '10000000-0000-0000-0000-000000000017';
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000090', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000090', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'RECEIVE_IN before transfer reaches RECEIVED');
+  '23514', 'RECEIVE_IN before transfer reaches RECEIVED');
 UPDATE warehouse_transfers SET status = 'RECEIVED' WHERE id = '10000000-0000-0000-0000-000000000017';
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000091', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000091', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'RECEIVE_IN without prior DISPATCH_OUT');
+  '23514', 'RECEIVE_IN without prior DISPATCH_OUT');
 
 -- A second receive record is rejected by the per-item stage uniqueness.
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000093', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -2, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000093', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000031', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'duplicate RECEIVE_IN stage');
+  '23505', 'duplicate RECEIVE_IN stage');
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000094', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -3, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000094', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'mismatched transfer quantity');
+  '23514', 'mismatched transfer quantity');
 SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000106', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000106', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
-  'mismatched transfer warehouse locations');
+  '23514', 'mismatched transfer warehouse locations');
 
 -- An invalid source event rolls back both the ledger row and attempted link.
 SET CONSTRAINTS ALL DEFERRED;
