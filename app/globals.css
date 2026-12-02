@@ -169,6 +169,10 @@ button { color:inherit; }
 .users-table th { height:39px; padding:0 14px; background:#FCFBFA; color:#9B9590; font-size:8px; font-weight:700; letter-spacing:.55px; }
 .users-table td { height:64px; padding:8px 14px; border-top:1px solid #F0EEEC; color:#706A65; font-size:9px; }
 .users-table tbody tr:hover { background:#FDFCFB; }
+.users-actions-cell { display:flex; align-items:center; gap:4px; }
+.users-pagination { display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:12px 17px; border-top:1px solid #F0EEEC; color:#81786F; font-size:9px; }
+.users-pagination button { min-height:30px; padding:0 9px; border:1px solid #E8E3DF; border-radius:6px; background:#fff; color:#65584B; font:inherit; cursor:pointer; }
+.users-pagination button:disabled { cursor:not-allowed; opacity:.45; }
 .managed-user { display:flex; align-items:center; gap:9px; min-width:210px; }
 .managed-avatar { display:grid; flex:none; place-items:center; width:34px; height:34px; border:1px solid #E8E0D8; border-radius:50%; background:#F4F0EC; color:#76583F; font-size:9px; font-weight:750; }
 .managed-user>span:last-child { display:grid; gap:4px; }
@@ -220,6 +224,7 @@ button { color:inherit; }
   .users-panel-heading { padding:14px 13px 11px; }
   .users-toolbar { padding:10px 13px; }
   .users-table th,.users-table td { padding-right:10px; padding-left:10px; }
+  .users-pagination { justify-content:center; padding:11px 10px; }
   .users-access-denied { align-items:flex-start; flex-wrap:wrap; }
   .users-access-denied>a { width:100%; margin-left:36px; }
   .users-toast { right:12px; bottom:12px; }
