@@ -13,6 +13,10 @@ export function assertDisposablePostgresUrl(value: string | undefined): string {
     throw new Error('TEST_DATABASE_URL must be a valid PostgreSQL URL.')
   }
 
+  if (url.search || url.hash) {
+    throw new Error('Refusing TEST_DATABASE_URL: query parameters and fragments are not allowed.')
+  }
+
   const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
   const databaseName = decodeURIComponent(url.pathname.replace(/^\//, ''))
   if (

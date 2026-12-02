@@ -5,6 +5,10 @@ set -euo pipefail
 
 validated_target="$(node -e '
   const url = new URL(process.env.TEST_DATABASE_URL)
+  if (url.search || url.hash) {
+    console.error("Refusing TEST_DATABASE_URL: query parameters and fragments are not allowed.")
+    process.exit(2)
+  }
   const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase()
   const database = decodeURIComponent(url.pathname.replace(/^\//, ""))
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !["localhost", "127.0.0.1", "::1"].includes(hostname)) {
