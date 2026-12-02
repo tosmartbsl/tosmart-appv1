@@ -41,6 +41,18 @@ Copy `.env.example` to `.env.development.local` and configure both PostgreSQL UR
 
 `pnpm db:validate` checks the Prisma schema without opening a connection. `pnpm db:generate` generates client code without opening a connection. Migration commands (`pnpm db:migrate:create` and `pnpm db:migrate:deploy`) require a valid `DATABASE_URL_UNPOOLED`; they fail safely if it is missing or malformed and never fall back to `DATABASE_URL`. Schema-only commands use a local inert URL when no direct URL is configured.
 
+## First Super Admin and login protection
+
+There is no public account registration. Provision the first Super Admin from a trusted interactive terminal after the database schema and RBAC permission catalog are deployed:
+
+```bash
+pnpm admin:bootstrap -- --store-code TOKO01 --email admin@example.com
+```
+
+The command prompts for the password without echoing it; never pass the password as an argument or save it in shell history. The operation takes a PostgreSQL transaction-scoped advisory lock, verifies there is no active Super Admin, validates the active store and unique store email, hashes with the existing scrypt format, and assigns the `SUPER_ADMIN` system role all currently configured permissions. Re-running it is rejected once an active Super Admin exists.
+
+Login attempts are tracked in PostgreSQL so all Vercel serverless instances share counters. The maximum is **10 attempts per store-code/email pair** and **60 attempts per client IP** in a **15-minute window**; reaching either threshold locks that bucket for **15 minutes**. Expired buckets are pruned during login requests. Bucket keys are HMAC-SHA256 values derived from the runtime database connection secret, so cleartext emails and IP addresses are not stored in the limiter table. The rate-limit migration must be applied before enabling this login handler in a deployed environment.
+
 Run safe local checks with:
 
 ```bash

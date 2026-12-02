@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers'
 import { z } from 'zod'
-import { ApiError } from '@/lib/api/errors'
 import { handleApiRequest, apiSuccess } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
 import { assertSameOrigin } from '@/lib/auth/request'
+import { loginFailure } from '@/lib/auth/login-errors'
 import {
   createSessionToken,
   hashSessionToken,
@@ -12,7 +12,10 @@ import {
   sessionCookieOptions,
   SHORT_SESSION_SECONDS,
 } from '@/lib/auth/server'
-import { verifyPassword } from '@/lib/auth/password'
+import { hashPassword, verifyPassword } from '@/lib/auth/password'
+import { clearSuccessfulLogin, recordLoginAttempt } from '@/lib/auth/login-rate-limit'
+import { PrismaLoginRateLimitStore } from '@/lib/auth/login-rate-limit-store'
+import { getRuntimeDatabaseUrl } from '@/lib/db/environment'
 import { getPrismaClient } from '@/lib/db/prisma'
 
 const loginSchema = z.object({
@@ -22,8 +25,10 @@ const loginSchema = z.object({
   rememberMe: z.boolean().default(false),
 })
 
-function invalidCredentials(): ApiError {
-  return new ApiError(401, 'INVALID_CREDENTIALS', 'Kode toko, email, atau kata sandi tidak sesuai.')
+function getClientIp(request: Request): string {
+  const vercelIp = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
+  const forwardedIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  return vercelIp || forwardedIp || request.headers.get('x-real-ip')?.trim() || 'unknown'
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -31,12 +36,25 @@ export async function POST(request: Request): Promise<Response> {
     assertSameOrigin(request)
     const input = await parseJsonBody(request, loginSchema)
     const prisma = getPrismaClient()
+    const limiter = new PrismaLoginRateLimitStore(prisma)
+    const rateLimit = await recordLoginAttempt(
+      limiter,
+      input.storeCode,
+      input.email,
+      getClientIp(request),
+      getRuntimeDatabaseUrl(),
+    )
+    if (!rateLimit.allowed) throw loginFailure(429)
+
     const store = await prisma.store.findUnique({
       where: { code: input.storeCode },
       select: { id: true, isActive: true },
     })
 
-    if (!store?.isActive) throw invalidCredentials()
+    if (!store?.isActive) {
+      await hashPassword(input.password.length < 8 ? input.password.padEnd(8, 'x') : input.password)
+      throw loginFailure()
+    }
 
     const user = await prisma.user.findUnique({
       where: { storeId_email: { storeId: store.id, email: input.email } },
@@ -50,9 +68,13 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
 
-    if (!user?.isActive || !(await verifyPassword(input.password, user.passwordHash))) {
-      throw invalidCredentials()
+    if (!user?.isActive) {
+      await hashPassword(input.password.length < 8 ? input.password.padEnd(8, 'x') : input.password)
+      throw loginFailure()
     }
+
+    if (!(await verifyPassword(input.password, user.passwordHash))) throw loginFailure()
+    await clearSuccessfulLogin(limiter, rateLimit.identityKey)
 
     const maxAge = input.rememberMe
       ? REMEMBERED_SESSION_SECONDS

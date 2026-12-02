@@ -1011,3 +1011,14 @@ model LedgerTransferSource {
   @@index([storeId, transferItemId])
   @@map("ledger_transfer_sources")
 }
+
+model LoginRateLimit {
+  key             String   @id @db.VarChar(64)
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(6)
+  lockedUntil     DateTime? @map("locked_until") @db.Timestamptz(6)
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("login_rate_limits")
+}
