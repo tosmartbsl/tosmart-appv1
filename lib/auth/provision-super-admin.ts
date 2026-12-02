@@ -25,7 +25,7 @@ export async function provisionInitialSuperAdmin(
   const input = inputSchema.parse(rawInput)
 
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(${PROVISIONING_LOCK_ID}::bigint)`
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PROVISIONING_LOCK_ID}::bigint)`
 
     const role = await tx.role.findUnique({
       where: { code: SUPER_ADMIN_CODE },

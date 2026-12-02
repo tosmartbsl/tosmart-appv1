@@ -29,9 +29,9 @@ function createPrismaFake(options: { storeAvailable?: boolean; existingEmail?: s
   let transactionTail = Promise.resolve()
 
   const tx = {
-    $queryRaw: async () => {
+    $executeRaw: async () => {
       state.lockAcquisitions += 1
-      return []
+      return 1
     },
     role: {
       findUnique: async () => state.role,

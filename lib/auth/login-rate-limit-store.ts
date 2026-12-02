@@ -8,11 +8,11 @@ import {
 } from './login-rate-limit'
 import {
   LOGIN_RATE_LIMIT_CLEANUP_BATCH_SIZE,
+  LOGIN_RATE_LIMIT_CLEANUP_LOCK_ID,
   runRateLimitCleanupWhenLockAcquired,
 } from './login-rate-limit-cleanup'
 
 const EXPIRY_RETENTION_MS = LOGIN_RATE_WINDOW_MS + LOGIN_LOCKOUT_MS
-const CLEANUP_LOCK_ID = BigInt('7326018114029337120')
 
 export class PrismaLoginRateLimitStore implements LoginRateLimitStore {
   constructor(private readonly prisma = getPrismaClient()) {}
@@ -20,7 +20,7 @@ export class PrismaLoginRateLimitStore implements LoginRateLimitStore {
   async recordAttempts(buckets: LoginRateLimitBucket[], now: Date): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const cleanupLock = await tx.$queryRaw<Array<{ acquired: boolean }>>`
-        SELECT pg_try_advisory_xact_lock(${CLEANUP_LOCK_ID}::bigint) AS acquired
+        SELECT pg_try_advisory_xact_lock(${LOGIN_RATE_LIMIT_CLEANUP_LOCK_ID}::bigint) AS acquired
       `
       await runRateLimitCleanupWhenLockAcquired(Boolean(cleanupLock[0]?.acquired), () => tx.$executeRaw`
         DELETE FROM "login_rate_limits"
@@ -76,8 +76,8 @@ export class PrismaLoginRateLimitStore implements LoginRateLimitStore {
               "login_rate_limits"."window_started_at" + INTERVAL '30 minutes',
               CASE
                 WHEN "login_rate_limits"."attempts" + 1 >= ${limit}
-                  THEN ${lockedUntil}
-                ELSE ${expiresAt}
+                  THEN ${lockedUntil}::timestamptz
+                ELSE ${expiresAt}::timestamptz
               END
             )
           END

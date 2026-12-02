@@ -13,6 +13,7 @@
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "test:unit": "tsx --test tests/unit/*.test.ts",
+    "test:postgres": "bash prisma/tests/run-postgres-auth.sh",
     "admin:bootstrap": "tsx prisma/provision-super-admin.ts",
     "db:migrate:create": "prisma migrate dev --create-only",
     "db:migrate:deploy": "prisma migrate deploy"

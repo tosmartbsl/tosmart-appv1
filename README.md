@@ -63,7 +63,7 @@ pnpm exec tsc --noEmit
 pnpm build
 ```
 
-Generation writes generated client files, validation checks schema configuration, and migrations execute database changes using the direct URL. Do not run migrations against production as part of local validation.
+Generation writes generated client files, validation checks schema configuration, and migrations execute database changes using the direct URL. `pnpm test:postgres` runs auth and rate-limiter integration tests only after validating that `TEST_DATABASE_URL` targets a local loopback database named `tosmart_test_auth` (optionally suffixed); it applies migrations to that disposable database and does not drop it. The runner requires local `psql` or a running local PostgreSQL container. Do not run migrations against production as part of local validation.
 
 ## Stock ledger source immutability
 
