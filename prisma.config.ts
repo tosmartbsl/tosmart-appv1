@@ -1,15 +1,24 @@
-import { config as loadEnv } from "dotenv";
-import { defineConfig, env } from "prisma/config";
+import { config as loadEnv } from 'dotenv'
+import { defineConfig } from 'prisma/config'
+import { getMigrationDatabaseUrl } from './lib/db/environment'
 
-loadEnv({ path: ".env.development.local" });
-loadEnv();
+loadEnv({ path: '.env.development.local' })
+loadEnv()
+
+const isMigrationCommand = process.argv.includes('migrate')
+const migrationUrl = process.env.DATABASE_URL_UNPOOLED
+
+if (isMigrationCommand) {
+  getMigrationDatabaseUrl()
+}
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema: 'prisma/schema.prisma',
   migrations: {
-    path: "prisma/migrations",
+    path: 'prisma/migrations',
   },
   datasource: {
-    url: process.env.DATABASE_URL_UNPOOLED ?? env("DATABASE_URL"),
+    // Non-migration commands do not connect; the inert URL lets validate/generate run without DB configuration.
+    url: migrationUrl ?? 'postgresql://local:local@localhost:5432/local',
   },
-});
+})

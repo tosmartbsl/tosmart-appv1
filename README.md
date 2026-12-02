@@ -24,6 +24,35 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Prisma bootstrap and database environment
+
+Install dependencies with pnpm:
+
+```bash
+pnpm install
+```
+
+Prisma Client is generated automatically after installation and before development/build. You can also generate it explicitly with `pnpm db:generate`. Generation creates the ignored `generated/prisma` output and does not connect to a database.
+
+Copy `.env.example` to `.env.development.local` and configure both PostgreSQL URLs:
+
+- `DATABASE_URL` is the pooled Neon connection used by application runtime.
+- `DATABASE_URL_UNPOOLED` is the direct, non-pooler connection reserved for Prisma migrations.
+
+`pnpm db:validate` checks the Prisma schema without opening a connection. `pnpm db:generate` generates client code without opening a connection. Migration commands (`pnpm db:migrate:create` and `pnpm db:migrate:deploy`) require a valid `DATABASE_URL_UNPOOLED`; they fail safely if it is missing or malformed and never fall back to `DATABASE_URL`. Schema-only commands use a local inert URL when no direct URL is configured.
+
+Run safe local checks with:
+
+```bash
+pnpm db:generate
+pnpm db:validate
+pnpm test:unit
+pnpm exec tsc --noEmit
+pnpm build
+```
+
+Generation writes generated client files, validation checks schema configuration, and migrations execute database changes using the direct URL. Do not run migrations against production as part of local validation.
+
 ## Stock ledger source immutability
 
 After a typed source link is recorded, its source item and relevant parent-document facts are immutable at the PostgreSQL layer. `stock_ledger` and typed source links are append-only; corrections must use a new business document with a valid typed source link and a compensating ledger entry. Permitted lifecycle exceptions are the sale return accumulator, sale fulfillment status, received quantity on a purchase-order item, and the transfer transition from `DISPATCHED` to `RECEIVED`.
