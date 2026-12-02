@@ -25,9 +25,14 @@ export function getLoginRateLimitKeys(
     .update(`${dimension}\u0000${value}`)
     .digest('hex')
 
+  const normalizedIp = ipAddress.trim()
+
   return {
-    identityKey: digest('identity', `${storeCode.trim().toUpperCase()}\u0000${email.trim().toLowerCase()}`),
-    ipKey: digest('ip', ipAddress),
+    identityKey: digest(
+      'identity-ip',
+      `${storeCode.trim().toUpperCase()}\u0000${email.trim().toLowerCase()}\u0000${normalizedIp}`,
+    ),
+    ipKey: digest('ip', normalizedIp),
   }
 }
 

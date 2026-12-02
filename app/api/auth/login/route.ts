@@ -1,5 +1,7 @@
 import { cookies } from 'next/headers'
+import { ApiError } from '@/lib/api/errors'
 import { z } from 'zod'
+import { getTrustedClientIp } from '@/lib/auth/client-ip'
 import { handleApiRequest, apiSuccess } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
 import { assertSameOrigin } from '@/lib/auth/request'
@@ -25,23 +27,21 @@ const loginSchema = z.object({
   rememberMe: z.boolean().default(false),
 })
 
-function getClientIp(request: Request): string {
-  const vercelIp = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
-  const forwardedIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return vercelIp || forwardedIp || request.headers.get('x-real-ip')?.trim() || 'unknown'
-}
-
 export async function POST(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
     assertSameOrigin(request)
     const input = await parseJsonBody(request, loginSchema)
+    const clientIp = getTrustedClientIp(request)
+    if (!clientIp) {
+      throw new ApiError(503, 'LOGIN_UNAVAILABLE', 'Login is temporarily unavailable.')
+    }
     const prisma = getPrismaClient()
     const limiter = new PrismaLoginRateLimitStore(prisma)
     const rateLimit = await recordLoginAttempt(
       limiter,
       input.storeCode,
       input.email,
-      getClientIp(request),
+      clientIp,
       getRuntimeDatabaseUrl(),
     )
     if (!rateLimit.allowed) throw loginFailure(429)

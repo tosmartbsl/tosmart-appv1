@@ -51,7 +51,7 @@ test('the identity bucket blocks at its configured attempt limit', async () => {
   let result = { allowed: true, identityKey: '' }
 
   for (let attempt = 1; attempt <= LOGIN_IDENTITY_MAX_ATTEMPTS; attempt += 1) {
-    result = await recordLoginAttempt(limiter, 'TOKO01', 'owner@example.com', `192.0.2.${attempt}`, 'test-secret', start)
+    result = await recordLoginAttempt(limiter, 'TOKO01', 'owner@example.com', '192.0.2.1', 'test-secret', start)
   }
 
   assert.equal(result.allowed, false)
@@ -65,9 +65,31 @@ test('identity and store-code combinations are isolated and normalized', async (
   const upper = await recordLoginAttempt(limiter, 'toko01', 'Owner@Example.com', '192.0.2.1', 'secret', start)
   const normalized = getLoginRateLimitKeys('TOKO01', 'owner@example.com', '192.0.2.1', 'secret')
   const otherStore = getLoginRateLimitKeys('TOKO02', 'owner@example.com', '192.0.2.1', 'secret')
+  const otherIp = getLoginRateLimitKeys('TOKO01', 'owner@example.com', '192.0.2.2', 'secret')
 
   assert.equal(upper.identityKey, normalized.identityKey)
   assert.notEqual(normalized.identityKey, otherStore.identityKey)
+  assert.notEqual(normalized.identityKey, otherIp.identityKey)
+})
+
+test('one source IP cannot lock the same account from other source IPs', async () => {
+  const shared = new Map<string, Bucket>()
+  const limiter = new SharedRateLimitStore(shared)
+  const start = new Date('2026-12-02T12:00:00Z')
+
+  for (let attempt = 0; attempt < LOGIN_IDENTITY_MAX_ATTEMPTS; attempt += 1) {
+    await recordLoginAttempt(limiter, 'TOKO01', 'owner@example.com', '192.0.2.1', 'secret', start)
+  }
+
+  const victimAttempt = await recordLoginAttempt(
+    limiter,
+    'TOKO01',
+    'owner@example.com',
+    '192.0.2.2',
+    'secret',
+    start,
+  )
+  assert.equal(victimAttempt.allowed, true)
 })
 
 test('IP attempts are independently capped across different identities', async () => {
@@ -89,7 +111,7 @@ test('lockouts expire after fifteen minutes and windows reset safely', async () 
   const start = new Date('2026-12-02T12:00:00Z')
 
   for (let attempt = 0; attempt < LOGIN_IDENTITY_MAX_ATTEMPTS; attempt += 1) {
-    await recordLoginAttempt(limiter, 'TOKO01', 'owner@example.com', `192.0.2.${attempt}`, 'secret', start)
+    await recordLoginAttempt(limiter, 'TOKO01', 'owner@example.com', '192.0.2.1', 'secret', start)
   }
 
   const afterLockout = new Date(start.getTime() + LOGIN_LOCKOUT_MS + 1)
@@ -105,10 +127,10 @@ test('separate application instances use the same shared limiter state', async (
   const start = new Date('2026-12-02T12:00:00Z')
 
   for (let attempt = 0; attempt < LOGIN_IDENTITY_MAX_ATTEMPTS - 1; attempt += 1) {
-    await recordLoginAttempt(firstInstance, 'TOKO01', 'owner@example.com', `203.0.113.${attempt}`, 'secret', start)
+    await recordLoginAttempt(firstInstance, 'TOKO01', 'owner@example.com', '203.0.113.4', 'secret', start)
   }
 
-  const finalAttempt = await recordLoginAttempt(secondInstance, 'TOKO01', 'owner@example.com', '203.0.113.99', 'secret', start)
+  const finalAttempt = await recordLoginAttempt(secondInstance, 'TOKO01', 'owner@example.com', '203.0.113.4', 'secret', start)
   assert.equal(finalAttempt.allowed, false)
 })
 

@@ -6,15 +6,32 @@ import {
   type LoginRateLimitBucket,
   type LoginRateLimitStore,
 } from './login-rate-limit'
+import {
+  LOGIN_RATE_LIMIT_CLEANUP_BATCH_SIZE,
+  runRateLimitCleanupWhenLockAcquired,
+} from './login-rate-limit-cleanup'
 
 const EXPIRY_RETENTION_MS = LOGIN_RATE_WINDOW_MS + LOGIN_LOCKOUT_MS
+const CLEANUP_LOCK_ID = BigInt('7326018114029337120')
 
 export class PrismaLoginRateLimitStore implements LoginRateLimitStore {
   constructor(private readonly prisma = getPrismaClient()) {}
 
   async recordAttempts(buckets: LoginRateLimitBucket[], now: Date): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.loginRateLimit.deleteMany({ where: { expiresAt: { lt: now } } })
+      const cleanupLock = await tx.$queryRaw<Array<{ acquired: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(${CLEANUP_LOCK_ID}::bigint) AS acquired
+      `
+      await runRateLimitCleanupWhenLockAcquired(Boolean(cleanupLock[0]?.acquired), () => tx.$executeRaw`
+        DELETE FROM "login_rate_limits"
+        WHERE "key" IN (
+          SELECT "key"
+          FROM "login_rate_limits"
+          WHERE "expires_at" < ${now}
+          ORDER BY "expires_at"
+          LIMIT ${LOGIN_RATE_LIMIT_CLEANUP_BATCH_SIZE}
+        )
+      `)
 
       const resetBefore = new Date(now.getTime() - LOGIN_RATE_WINDOW_MS)
       const expiresAt = new Date(now.getTime() + EXPIRY_RETENTION_MS)
