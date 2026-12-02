@@ -76,6 +76,10 @@ INSERT INTO warehouse_transfers (id, store_id, transfer_no, source_warehouse_id,
 VALUES ('10000000-0000-0000-0000-000000000064', '10000000-0000-0000-0000-000000000001', 'TR-RACE', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000008', 'DISPATCHED', '10000000-0000-0000-0000-000000000002');
 INSERT INTO warehouse_transfer_items (id, store_id, transfer_id, product_id, quantity, hpp_snapshot)
 VALUES ('10000000-0000-0000-0000-000000000065', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000064', '10000000-0000-0000-0000-000000000005', 1, 2);
+INSERT INTO warehouse_transfers (id, store_id, transfer_no, source_warehouse_id, destination_warehouse_id, transit_warehouse_id, status, created_by_user_id)
+VALUES ('10000000-0000-0000-0000-000000000098', '10000000-0000-0000-0000-000000000001', 'TR-RACE-ORDER', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000008', 'DISPATCHED', '10000000-0000-0000-0000-000000000002');
+INSERT INTO warehouse_transfer_items (id, store_id, transfer_id, product_id, quantity, hpp_snapshot)
+VALUES ('10000000-0000-0000-0000-000000000099', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000098', '10000000-0000-0000-0000-000000000005', 1, 2);
 SQL
 
 run_race_case() {
@@ -124,5 +128,47 @@ run_race_case 'parent document versus ledger-link insertion' '10000000-0000-0000
 run_race_case 'goods receipt item versus receipt-link insertion' '10000000-0000-0000-0000-000000000071' 'RECEIPT_IN' 1 NULL ledger_receipt_sources 'ledger_id, store_id, goods_receipt_item_id, product_id' "('10000000-0000-0000-0000-000000000071', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000073', '10000000-0000-0000-0000-000000000005')" "UPDATE goods_receipt_items SET unit_cost_base_actual = 4 WHERE id = '10000000-0000-0000-0000-000000000073'"
 run_race_case 'purchase-order item versus receipt-link insertion' '10000000-0000-0000-0000-000000000074' 'RECEIPT_IN' 1 NULL ledger_receipt_sources 'ledger_id, store_id, goods_receipt_item_id, product_id' "('10000000-0000-0000-0000-000000000074', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000063', '10000000-0000-0000-0000-000000000005')" "UPDATE purchase_order_items SET unit_price_purchase = 4 WHERE id = '10000000-0000-0000-0000-000000000061'"
 run_race_case 'warehouse transfer item versus transfer-link insertion' '10000000-0000-0000-0000-000000000072' 'TRANSFER_DISPATCH' -1 "'10000000-0000-0000-0000-000000000008'" ledger_transfer_sources 'ledger_id, store_id, transfer_item_id, product_id, stage' "('10000000-0000-0000-0000-000000000072', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000065', '10000000-0000-0000-0000-000000000005', 'DISPATCH_OUT')" "UPDATE warehouse_transfer_items SET quantity = 2 WHERE id = '10000000-0000-0000-0000-000000000065'"
+run_race_case 'return status versus ledger-link insertion' '10000000-0000-0000-0000-000000000104' 'RETURN_IN' 1 NULL ledger_return_sources 'ledger_id, store_id, return_item_id, product_id' "('10000000-0000-0000-0000-000000000104', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000101', '10000000-0000-0000-0000-000000000005')" "UPDATE returns SET status = 'VOIDED' WHERE id = '10000000-0000-0000-0000-000000000100'"
+run_race_case 'adjustment status versus ledger-link insertion' '10000000-0000-0000-0000-000000000105' 'ADJUSTMENT' 1 NULL ledger_adjustment_sources 'ledger_id, store_id, inventory_adjustment_item_id, product_id' "('10000000-0000-0000-0000-000000000105', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000103', '10000000-0000-0000-0000-000000000005')" "UPDATE inventory_adjustments SET status = 'DRAFT' WHERE id = '10000000-0000-0000-0000-000000000102'"
+
+printf '\nRace test: payment amount update versus succeeded refund insertion\n'
+(
+  psql_run -c "BEGIN; UPDATE payments SET amount = 70 WHERE id = '10000000-0000-0000-0000-000000000084'; SELECT pg_sleep(2); COMMIT;" > /tmp/tosmart-payment-race-writer.log 2>&1
+) &
+payment_writer_pid=$!
+payment_ready=false
+for _ in $(seq 1 80); do
+  if [[ "$(psql_run -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE '%pg_sleep(2)%' AND state = 'active' AND pid <> pg_backend_pid();")" == "1" ]]; then payment_ready=true; break; fi
+  sleep 0.1
+done
+if [[ "$payment_ready" != true ]]; then wait "$payment_writer_pid" || true; cat /tmp/tosmart-payment-race-writer.log; echo 'Could not observe payment update transaction.' >&2; exit 1; fi
+if psql_run -c "INSERT INTO payment_refunds (id, store_id, sale_id, payment_id, refund_no, amount, method, refund_status, processed_by_user_id) VALUES ('10000000-0000-0000-0000-000000000095', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000018', '10000000-0000-0000-0000-000000000084', 'REFUND-RACE', 20, 'CASH', 'SUCCEEDED', '10000000-0000-0000-0000-000000000002');" >/tmp/tosmart-payment-race-refund.log 2>&1; then
+  wait "$payment_writer_pid" || true
+  echo 'FAIL: concurrent succeeded refund exceeded updated payment amount.' >&2
+  exit 1
+fi
+wait "$payment_writer_pid"
+if ! grep -q 'Refund total' /tmp/tosmart-payment-race-refund.log; then cat /tmp/tosmart-payment-race-refund.log; echo 'Concurrent refund failed unexpectedly.' >&2; exit 1; fi
+echo 'PASS: succeeded refund serialized behind amount update and was rejected.'
+
+printf '\nRace test: RECEIVE_IN versus DISPATCH_OUT source creation\n'
+(
+  psql_run -c "BEGIN; INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000096', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000008', -1, 'TRANSFER_DISPATCH', 2, '10000000-0000-0000-0000-000000000002'); INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000096', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000099', '10000000-0000-0000-0000-000000000005', 'DISPATCH_OUT'); SELECT pg_sleep(2); COMMIT;" > /tmp/tosmart-transfer-race-dispatch.log 2>&1
+) &
+transfer_writer_pid=$!
+transfer_ready=false
+for _ in $(seq 1 80); do
+  if [[ "$(psql_run -Atc "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE '%pg_sleep(2)%' AND state = 'active' AND pid <> pg_backend_pid();")" == "1" ]]; then transfer_ready=true; break; fi
+  sleep 0.1
+done
+if [[ "$transfer_ready" != true ]]; then wait "$transfer_writer_pid" || true; cat /tmp/tosmart-transfer-race-dispatch.log; echo 'Could not observe dispatch transaction.' >&2; exit 1; fi
+if psql_run -c "INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002'); INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000097', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000099', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN');" >/tmp/tosmart-transfer-race-receive.log 2>&1; then
+  wait "$transfer_writer_pid" || true
+  echo 'FAIL: concurrent receive was accepted before transfer reached RECEIVED.' >&2
+  exit 1
+fi
+wait "$transfer_writer_pid"
+if ! grep -q 'Invalid receipt ledger event' /tmp/tosmart-transfer-race-receive.log; then cat /tmp/tosmart-transfer-race-receive.log; echo 'Concurrent receive failed unexpectedly.' >&2; exit 1; fi
+echo 'PASS: receive serialized behind dispatch but rejected until transfer status is RECEIVED.'
 
 printf '\nAll local PostgreSQL ledger integrity tests passed.\n'
