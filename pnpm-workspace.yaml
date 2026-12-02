@@ -6,4 +6,5 @@ minimumReleaseAgeExclude:
 
 allowBuilds:
   '@prisma/engines': true
+  esbuild: false
   prisma: true
