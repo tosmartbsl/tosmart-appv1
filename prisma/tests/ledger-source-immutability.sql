@@ -128,7 +128,6 @@ UPDATE goods_receipt_items SET unit_cost_purchase_actual = 4, unit_cost_base_act
 DELETE FROM goods_receipt_items WHERE id = '10000000-0000-0000-0000-000000000027';
 UPDATE inventory_adjustment_items SET counted_quantity = 3, quantity_delta = 2 WHERE id = '10000000-0000-0000-0000-000000000029';
 UPDATE warehouse_transfer_items SET quantity = 3 WHERE id = '10000000-0000-0000-0000-000000000032';
-DELETE FROM warehouse_transfer_items WHERE id = '10000000-0000-0000-0000-000000000032';
 
 -- A return may post only after completion; VOIDED and non-posted headers are rejected.
 SELECT pg_temp.assert_source_pair_rejected(
@@ -214,6 +213,7 @@ SELECT pg_temp.assert_source_pair_rejected(
   $q$INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_warehouse_id, quantity_delta, movement_type, unit_cost_snapshot, created_by_user_id) VALUES ('10000000-0000-0000-0000-000000000106', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000007', -1, 'TRANSFER_RECEIPT', 2, '10000000-0000-0000-0000-000000000002')$q$,
   $q$INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000106', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000005', 'RECEIVE_IN')$q$,
   '23514', 'mismatched transfer warehouse locations');
+DELETE FROM warehouse_transfer_items WHERE id = '10000000-0000-0000-0000-000000000032';
 
 -- An invalid source event rolls back both the ledger row and attempted link.
 SET CONSTRAINTS ALL DEFERRED;
