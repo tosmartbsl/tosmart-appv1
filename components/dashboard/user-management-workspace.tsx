@@ -1,13 +1,10 @@
 'use client'
 
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Mail, Plus, Search, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
-
-type SessionUser = { name: string; email: string; role: string }
+import { useAuthSession } from '@/components/auth/session-provider'
 type ManagedAccount = { id: string; name: string; email: string; role: string; active: boolean }
 type AccountFilter = 'Semua status' | 'Aktif' | 'Nonaktif'
 
@@ -19,9 +16,7 @@ const initialAccounts: ManagedAccount[] = [
 ]
 
 export default function UserManagementWorkspace() {
-  const router = useRouter()
-  const [user, setUser] = useState<SessionUser | null>(null)
-  const [ready, setReady] = useState(false)
+  const { user } = useAuthSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [accounts, setAccounts] = useState(initialAccounts)
@@ -30,22 +25,6 @@ export default function UserManagementWorkspace() {
   const [formOpen, setFormOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState({ name: '', email: '', role: 'Kasir' })
-
-  useEffect(() => {
-    const raw = window.localStorage.getItem('tosmart-session')
-    if (raw) {
-      try {
-        setUser(JSON.parse(raw) as SessionUser)
-      } catch {
-        window.localStorage.removeItem('tosmart-session')
-      }
-    }
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (ready && !user) router.replace('/login')
-  }, [ready, user, router])
 
   useEffect(() => {
     if (!notice) return
@@ -102,10 +81,6 @@ export default function UserManagementWorkspace() {
     if (!window.confirm(`Hapus ${account.name} dari daftar akun demo?`)) return
     setAccounts(current => current.filter(item => item.id !== account.id))
     setNotice('Akun demo dihapus dari daftar sementara.')
-  }
-
-  if (!ready || !user) {
-    return <div className="app-loading"><Image src="/tosmart-full.png" alt="" width={115} height={38} className="loading-logo"/><span>Menyiapkan Tosmart…</span></div>
   }
 
   return (

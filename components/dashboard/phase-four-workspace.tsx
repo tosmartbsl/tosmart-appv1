@@ -5,8 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, ChevronRight, CircleDollarSign, Download, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Users, Wallet, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
-
-type User = { name: string; email: string; role: string }
+import { useAuthSession } from '@/components/auth/session-provider'
 type Customer = { id: string; name: string; email: string; phone: string; group: string; points: number; purchases: number; credit: number; active: boolean }
 type Employee = { id: string; name: string; email: string; role: string; shift: string; active: boolean }
 type Expense = { id: string; title: string; category: string; amount: number; date: string; method: string }
@@ -87,7 +86,7 @@ function isInReportRange(value: string, range: string) {
 export default function PhaseFourWorkspace() {
   const pathname = usePathname()
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuthSession()
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -109,8 +108,6 @@ export default function PhaseFourWorkspace() {
   const module = nav.find(item => item.href === pathname)?.label || 'Pelanggan'
 
   useEffect(() => {
-    const raw = localStorage.getItem('tosmart-session')
-    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
     setCustomers(load('tosmart-customers', customerSeed))
     setEmployees(load('tosmart-employees', employeeSeed))
     setExpenses(load('tosmart-expenses', []))
@@ -120,7 +117,6 @@ export default function PhaseFourWorkspace() {
     setOpeningCash(load('tosmart-register-opening', ''))
     setReady(true)
   }, [])
-  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-customers', JSON.stringify(customers)) }, [customers, ready])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-employees', JSON.stringify(employees)) }, [employees, ready])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-expenses', JSON.stringify(expenses)) }, [expenses, ready])

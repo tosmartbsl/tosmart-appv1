@@ -1,13 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check, Coffee, Package, Search } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY, ensureToscoProducts } from '@/lib/tosco'
-
-type User = { name: string; email: string; role: string }
+import { useAuthSession } from '@/components/auth/session-provider'
 type Product = { id: number; name: string; sku: string; category: string }
 type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; orderStatus?: 'waiting' | 'ready' | 'completed'; customer?: string; cashier?: string; items?: SaleItem[] }
@@ -33,8 +31,7 @@ function resolveCategory(item: SaleItem, products: Product[]): string {
 }
 
 export default function OrdersWorkspace() {
-  const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuthSession()
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sales, setSales] = useState<Sale[]>([])
@@ -46,14 +43,11 @@ export default function OrdersWorkspace() {
   const noticeTimer = useRef<number | null>(null)
   useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current) }, [])
   useEffect(() => {
-    const raw = localStorage.getItem('tosmart-session')
-    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
     setProducts(ensureToscoProducts(read<{ id: number; name: string; sku: string; category: string }[]>('tosmart-products', [])))
     setSales(read<Sale[]>('tosmart-sales', []))
     setReady(true)
   }, [])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-sales', JSON.stringify(sales)) }, [sales, ready])
-  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
   const tell = (message: string) => {
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
     setNotice(message)

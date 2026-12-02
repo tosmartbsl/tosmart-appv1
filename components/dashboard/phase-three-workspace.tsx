@@ -9,8 +9,7 @@ import { ensureToscoProducts } from '@/lib/tosco'
 import { getProductUnitOptions } from '@/lib/product-units'
 import { calculateMovingAverageHpp, isValidInventoryQuantity, normalizeStockQuantity, toStockQuantity } from '@/lib/inventory-cost'
 import PurchaseLinesEditor, { type PurchaseLineDraft } from './purchase-lines-editor'
-
-type User = { name: string; email: string; role: string }
+import { useAuthSession } from '@/components/auth/session-provider'
 type Product = { id: number; name: string; sku: string; category: string; price: number; cost: number; stock: number; min: number; status: boolean; unit: string; purchaseUnits?: { name: string; factor: number }[] }
 type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; customer?: string; cashier?: string; items?: SaleItem[] }
@@ -36,7 +35,7 @@ const links = [{ href: '/inventory', label: 'Produk & inventori', icon: Package 
 export default function PhaseThreeWorkspace() {
   const pathname = usePathname()
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuthSession()
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -56,8 +55,6 @@ export default function PhaseThreeWorkspace() {
   const title = section === 'inventory' ? 'Inventori' : section === 'sales' ? 'Penjualan' : 'Pembelian'
 
   useEffect(() => {
-    const raw = localStorage.getItem('tosmart-session')
-    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
     const savedProducts = ensureToscoProducts(read('tosmart-products', initialProducts))
     setProducts(savedProducts)
     setSales(read<Sale[]>('tosmart-sales', []))
@@ -65,7 +62,6 @@ export default function PhaseThreeWorkspace() {
     setMovements(read<Movement[]>('tosmart-stock-movements', []))
     setReady(true)
   }, [])
-  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
   useEffect(() => { if (ready) write('tosmart-products', products) }, [products, ready])
   useEffect(() => { if (ready) write('tosmart-sales', sales) }, [sales, ready])
   useEffect(() => { if (ready) write('tosmart-purchases', purchases) }, [purchases, ready])
