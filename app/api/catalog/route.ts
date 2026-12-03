@@ -165,7 +165,7 @@ export async function POST(request: Request): Promise<Response> {
           storeId: actor.storeId, categoryId: category.id, sku: input.sku, name: input.name,
           baseUnitId: baseUnit.id, salePrice: input.price, hpp: input.cost, minimumStock: input.min,
           createdByUserId: actor.id,
-          purchaseUnits: { create: purchaseUnitRows.map(item => ({ storeId: actor.storeId, unitId: item.unitId, factorToBase: item.factorToBase })) },
+          purchaseUnits: { create: purchaseUnitRows.map(item => ({ unitId: item.unitId, factorToBase: item.factorToBase })) },
         },
         select: { id: true },
       })
