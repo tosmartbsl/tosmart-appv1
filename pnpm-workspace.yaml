@@ -1,8 +1,13 @@
 pmOnFail: ignore
 
+overrides:
+  cross-spawn: ^7.1.2
+  effect: ^3.22.6
+
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
+  - effect@3.22.6
 
 allowBuilds:
   '@prisma/engines': true

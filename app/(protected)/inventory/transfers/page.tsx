@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation'
+import PhaseThreeWorkspace from '@/components/dashboard/phase-three-workspace'
 
 export default function InventoryTransfersPage() {
-  redirect('/inventory')
+  return <PhaseThreeWorkspace />
 }
