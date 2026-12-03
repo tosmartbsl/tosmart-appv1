@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
-import { TOSCO_CATEGORY } from '@/lib/tosco'
+import { getPosSaleClassification } from '@/lib/tosco'
 import { ApiError } from '@/lib/api/errors'
 import { apiSuccess, handleApiRequest } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
@@ -85,7 +85,7 @@ export async function GET(request: Request): Promise<Response> {
     const actor = await requirePermission(PERMISSIONS.posView)
     const dateWindow = getDateWindow(request)
     const rows = await getPrismaClient().sale.findMany({
-      where: { storeId: actor.storeId, orderType: 'POS', ...(dateWindow ? { soldAt: dateWindow } : {}) },
+      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
       take: dateWindow ? 5001 : 100,
       select: saleSelect,
@@ -147,6 +147,7 @@ export async function POST(request: Request): Promise<Response> {
         return { product, quantity, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 }
       })
       const total = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
+      const classification = getPosSaleClassification(itemRows.map(({ product }) => product.category.name))
       if (input.payment === 'Tunai' && (input.cashReceived ?? 0) < total) throw new ApiError(400, 'INSUFFICIENT_PAYMENT', 'Nominal tunai belum mencukupi.')
 
       checkoutStage = 'resolving customer'
@@ -178,13 +179,13 @@ export async function POST(request: Request): Promise<Response> {
         data: {
           storeId: actor.storeId,
           invoiceNo,
-          orderType: 'POS',
+          orderType: classification.orderType,
           customerId,
           cashierUserId: actor.id,
           cashSessionId: openSession?.id,
           warehouseId: warehouse.id,
           saleStatus: 'COMPLETED',
-          fulfillmentStatus: itemRows.some(({ product }) => product.category.name === TOSCO_CATEGORY) ? 'WAITING' : null,
+          fulfillmentStatus: classification.fulfillmentStatus,
           subtotal: total,
           total,
           soldAt: now,
