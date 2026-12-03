@@ -5,8 +5,8 @@ import { ChevronDown, ChevronUp, Package, ReceiptText, Search } from 'lucide-rea
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import styles from './pos-transaction-history.module.css'
 
-type Product = { id: number; name: string; sku: string; category: string }
-type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string; unit?: string }
+type Product = { id: string; name: string; sku: string; category: string }
+type SaleItem = { id: string; name: string; sku: string; quantity: number; price: number; category?: string; unit?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
 
 type PosTransactionHistoryProps = {

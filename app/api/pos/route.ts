@@ -1,0 +1,209 @@
+import { z } from 'zod'
+import { ApiError } from '@/lib/api/errors'
+import { apiSuccess, handleApiRequest } from '@/lib/api/response'
+import { parseJsonBody } from '@/lib/api/validation'
+import { assertSameOrigin } from '@/lib/auth/request'
+import { PERMISSIONS } from '@/lib/auth/permission-codes'
+import { requirePermission } from '@/lib/auth/permissions'
+import { getPrismaClient } from '@/lib/db/prisma'
+
+const checkoutSchema = z.object({
+  items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().finite().positive().max(10000).refine(value => Math.round(value * 1000) === value * 1000) })).min(1).max(100),
+  payment: z.enum(['Tunai', 'Kartu', 'QRIS', 'E-Wallet']),
+  cashReceived: z.number().finite().nonnegative().max(999999999999).optional(),
+  customerName: z.string().trim().max(180).optional().default(''),
+  customerPhone: z.string().trim().max(40).optional().default(''),
+})
+
+function asSaleView(sale: {
+  invoiceNo: string
+  soldAt: Date
+  total: { toString(): string }
+  saleStatus: string
+  cashier: { name: string }
+  customer: { name: string; phone: string | null } | null
+  payments: { method: string; cashReceived: { toString(): string } | null; changeAmount: { toString(): string } }[]
+  items: { productId: string; skuSnapshot: string; nameSnapshot: string; categorySnapshot: string | null; quantity: { toString(): string }; unitNameSnapshot: string; unitPrice: { toString(): string } }[]
+}) {
+  const payment = sale.payments[0]
+  return {
+    invoice: sale.invoiceNo,
+    date: sale.soldAt.toISOString(),
+    total: Number(sale.total),
+    payment: payment?.method ?? 'Tunai',
+    cashReceived: payment?.cashReceived == null ? undefined : Number(payment.cashReceived),
+    change: payment ? Number(payment.changeAmount) : undefined,
+    status: sale.saleStatus === 'COMPLETED' ? 'Selesai' : sale.saleStatus,
+    customer: sale.customer?.name ?? 'Pelanggan umum',
+    customerPhone: sale.customer?.phone ?? '',
+    cashier: sale.cashier.name,
+    items: sale.items.map(item => ({
+      id: item.productId,
+      name: item.nameSnapshot,
+      sku: item.skuSnapshot,
+      quantity: Number(item.quantity),
+      price: Number(item.unitPrice),
+      category: item.categorySnapshot ?? undefined,
+      unit: item.unitNameSnapshot,
+    })),
+  }
+}
+
+const saleSelect = {
+  invoiceNo: true,
+  soldAt: true,
+  total: true,
+  saleStatus: true,
+  cashier: { select: { name: true } },
+  customer: { select: { name: true, phone: true } },
+  payments: { select: { method: true, cashReceived: true, changeAmount: true }, take: 1 },
+  items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true } },
+} as const
+
+export async function GET(): Promise<Response> {
+  return handleApiRequest(async () => {
+    const actor = await requirePermission(PERMISSIONS.posView)
+    const sales = await getPrismaClient().sale.findMany({
+      where: { storeId: actor.storeId, orderType: 'POS' },
+      orderBy: { soldAt: 'desc' },
+      take: 100,
+      select: saleSelect,
+    })
+    return apiSuccess({ sales: sales.map(asSaleView) })
+  })
+}
+
+export async function POST(request: Request): Promise<Response> {
+  return handleApiRequest(async () => {
+    assertSameOrigin(request)
+    const actor = await requirePermission(PERMISSIONS.posCheckout)
+    const input = await parseJsonBody(request, checkoutSchema)
+    const idempotencyKey = request.headers.get('idempotency-key')?.trim()
+    if (!idempotencyKey || idempotencyKey.length > 160) throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Kunci transaksi tidak valid. Silakan coba lagi.')
+
+    const quantities = new Map<string, number>()
+    for (const item of input.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity)
+    if ([...quantities.values()].some(quantity => quantity > 10000)) throw new ApiError(400, 'INVALID_QUANTITY', 'Jumlah produk melewati batas transaksi.')
+
+    const prisma = getPrismaClient()
+    const saved = await prisma.$transaction(async tx => {
+      const existingSale = await tx.sale.findFirst({ where: { storeId: actor.storeId, idempotencyKey }, select: saleSelect })
+      if (existingSale) return { sale: existingSale, repeated: true }
+
+      const openSession = await tx.cashSession.findFirst({
+        where: { storeId: actor.storeId, userId: actor.id, status: 'OPEN' },
+        orderBy: { openedAt: 'desc' },
+        select: { id: true, warehouseId: true },
+      })
+      const warehouse = openSession
+        ? { id: openSession.warehouseId }
+        : await tx.warehouse.upsert({
+          where: { storeId_code: { storeId: actor.storeId, code: 'MAIN' } },
+          create: { storeId: actor.storeId, code: 'MAIN', name: 'Gudang Utama' },
+          update: { isActive: true },
+          select: { id: true },
+        })
+      const products = await tx.product.findMany({
+        where: { storeId: actor.storeId, isActive: true, id: { in: [...quantities.keys()] } },
+        select: { id: true, sku: true, name: true, salePrice: true, hpp: true, category: { select: { name: true } }, baseUnit: { select: { name: true } } },
+      })
+      if (products.length !== quantities.size) throw new ApiError(400, 'PRODUCT_UNAVAILABLE', 'Satu atau lebih produk tidak tersedia.')
+
+      const stockRows = await tx.stockBalance.findMany({ where: { storeId: actor.storeId, warehouseId: warehouse.id, productId: { in: [...quantities.keys()] } }, select: { productId: true, quantity: true } })
+      const stockByProduct = new Map(stockRows.map(row => [row.productId, Number(row.quantity)]))
+      const itemRows = products.map(product => {
+        const quantity = quantities.get(product.id)!
+        const available = stockByProduct.get(product.id) ?? 0
+        if (available < quantity) throw new ApiError(409, 'INSUFFICIENT_STOCK', `Stok ${product.name} tidak mencukupi. Tersedia ${available}.`)
+        const unitPrice = Number(product.salePrice)
+        return { product, quantity, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 }
+      })
+      const total = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
+      if (input.payment === 'Tunai' && (input.cashReceived ?? 0) < total) throw new ApiError(400, 'INSUFFICIENT_PAYMENT', 'Nominal tunai belum mencukupi.')
+
+      let customerId: string | undefined
+      const customerName = input.customerName.trim()
+      const customerPhone = input.customerPhone.trim()
+      if (customerName || customerPhone) {
+        const customer = customerPhone
+          ? await tx.customer.findFirst({ where: { storeId: actor.storeId, phone: customerPhone, isActive: true }, select: { id: true } })
+          : null
+        customerId = customer?.id ?? (await tx.customer.create({ data: { storeId: actor.storeId, name: customerName || 'Pelanggan umum', phone: customerPhone || null }, select: { id: true } })).id
+      }
+
+      const now = new Date()
+      const invoiceNo = `POS-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+      const sale = await tx.sale.create({
+        data: {
+          storeId: actor.storeId,
+          invoiceNo,
+          orderType: 'POS',
+          customerId,
+          cashierUserId: actor.id,
+          cashSessionId: openSession?.id,
+          warehouseId: warehouse.id,
+          saleStatus: 'COMPLETED',
+          subtotal: total,
+          total,
+          soldAt: now,
+          idempotencyKey,
+          items: { create: itemRows.map(({ product, quantity, unitPrice, lineTotal }) => ({
+            storeId: actor.storeId,
+            productId: product.id,
+            skuSnapshot: product.sku,
+            nameSnapshot: product.name,
+            categorySnapshot: product.category.name,
+            quantity,
+            unitNameSnapshot: product.baseUnit.name,
+            unitPrice,
+            hppSnapshot: product.hpp,
+            lineTotal,
+          })) },
+        },
+        select: { id: true, items: { select: { id: true, productId: true, quantity: true, hppSnapshot: true } } },
+      })
+      const cashReceived = input.payment === 'Tunai' ? input.cashReceived ?? 0 : undefined
+      await tx.payment.create({
+        data: {
+          storeId: actor.storeId,
+          saleId: sale.id,
+          method: input.payment,
+          amount: total,
+          cashReceived,
+          changeAmount: input.payment === 'Tunai' ? (cashReceived ?? 0) - total : 0,
+          paymentStatus: 'SUCCEEDED',
+          paidAt: now,
+          idempotencyKey,
+        },
+      })
+
+      for (const item of sale.items) {
+        const quantity = quantities.get(item.productId)!
+        const changed = await tx.stockBalance.updateMany({
+          where: { storeId: actor.storeId, productId: item.productId, warehouseId: warehouse.id, quantity: { gte: quantity } },
+          data: { quantity: { decrement: quantity } },
+        })
+        if (!changed.count) throw new ApiError(409, 'INSUFFICIENT_STOCK', 'Stok berubah saat checkout. Silakan muat ulang katalog.')
+        const ledger = await tx.stockLedger.create({
+          data: {
+            storeId: actor.storeId,
+            productId: item.productId,
+            warehouseId: warehouse.id,
+            quantityDelta: -quantity,
+            movementType: 'SALE_OUT',
+            unitCostSnapshot: item.hppSnapshot,
+            reason: invoiceNo,
+            createdByUserId: actor.id,
+          },
+          select: { id: true },
+        })
+        await tx.ledgerSaleSource.create({ data: { storeId: actor.storeId, ledgerId: ledger.id, saleItemId: item.id, productId: item.productId } })
+      }
+
+      const created = await tx.sale.findUniqueOrThrow({ where: { id: sale.id }, select: saleSelect })
+      return { sale: created, repeated: false }
+    }, { isolationLevel: 'Serializable' })
+
+    return apiSuccess({ sale: asSaleView(saved.sale), repeated: saved.repeated }, saved.repeated ? 200 : 201)
+  })
+}
