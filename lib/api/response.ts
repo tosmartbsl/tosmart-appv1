@@ -9,6 +9,13 @@ export function apiSuccess<T>(data: T, status = 200): Response {
 export function apiErrorResponse(error: unknown): Response {
   const isExpectedError = error instanceof ApiError
 
+  if (!isExpectedError) {
+    const diagnostic = error instanceof Error
+      ? { name: error.name, code: 'code' in error && typeof error.code === 'string' ? error.code : undefined }
+      : { name: typeof error }
+    console.error('[api] Unhandled request error', diagnostic)
+  }
+
   return Response.json(
     {
       ok: false,
