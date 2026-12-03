@@ -1,5 +1,13 @@
 export const TOSCO_CATEGORY = 'Tosco'
 
+export function getPosSaleClassification(categories: readonly string[]) {
+  const requiresFulfillment = categories.includes(TOSCO_CATEGORY)
+  return {
+    orderType: requiresFulfillment ? 'TOSCO' as const : 'POS' as const,
+    fulfillmentStatus: requiresFulfillment ? 'WAITING' as const : null,
+  }
+}
+
 type ToscoSeed = {
   id: number
   name: string
