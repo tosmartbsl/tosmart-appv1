@@ -66,7 +66,7 @@ VALUES
   ('10000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000001', 'Test Supplier', now()),
   ('10000000-0000-0000-0000-000000000033', '10000000-0000-0000-0000-000000000001', 'Replacement Supplier', now());
 INSERT INTO purchase_orders (id, store_id, po_no, supplier_id, status, created_by_user_id, total)
-VALUES ('10000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000001', 'PO-LEDGER-1', '10000000-0000-0000-0000-000000000009', 'RECEIVED', '10000000-0000-0000-0000-000000000002', 9);
+VALUES ('10000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000001', 'PO-LEDGER-1', '10000000-0000-0000-0000-000000000009', 'PARTIALLY_RECEIVED', '10000000-0000-0000-0000-000000000002', 9);
 INSERT INTO purchase_order_items (id, store_id, purchase_order_id, product_id, quantity_ordered, quantity_received, purchase_unit_name_snapshot, base_unit_name_snapshot, conversion_factor, unit_price_purchase, line_total)
 VALUES ('10000000-0000-0000-0000-000000000011', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000005', 3, 2, 'unit', 'unit', 1, 3, 9);
 INSERT INTO goods_receipts (id, store_id, receipt_no, purchase_order_id, warehouse_id, status, received_by_user_id)
@@ -170,6 +170,8 @@ INSERT INTO stock_ledger (id, store_id, product_id, warehouse_id, counter_wareho
 INSERT INTO ledger_sale_sources (ledger_id, store_id, sale_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000041', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000019', '10000000-0000-0000-0000-000000000005');
 INSERT INTO ledger_return_sources (ledger_id, store_id, return_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000042', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000024', '10000000-0000-0000-0000-000000000005');
 INSERT INTO ledger_receipt_sources (ledger_id, store_id, goods_receipt_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000043', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000026', '10000000-0000-0000-0000-000000000005');
+-- Receiving a purchase must be able to advance its status after the receipt source link is posted.
+UPDATE purchase_orders SET status = 'RECEIVED' WHERE id = '10000000-0000-0000-0000-000000000010';
 INSERT INTO ledger_adjustment_sources (ledger_id, store_id, inventory_adjustment_item_id, product_id) VALUES ('10000000-0000-0000-0000-000000000044', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000028', '10000000-0000-0000-0000-000000000005');
 UPDATE warehouse_transfers SET status = 'DISPATCHED', dispatched_by_user_id = '10000000-0000-0000-0000-000000000002', dispatched_at = now() WHERE id = '10000000-0000-0000-0000-000000000016';
 INSERT INTO ledger_transfer_sources (ledger_id, store_id, transfer_item_id, product_id, stage) VALUES ('10000000-0000-0000-0000-000000000045', '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000031', '10000000-0000-0000-0000-000000000005', 'DISPATCH_OUT');
@@ -275,6 +277,7 @@ SELECT pg_temp.assert_error($q$UPDATE purchase_order_items SET unit_price_purcha
 SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET po_no = 'PO-RENAMED' WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order identity update');
 SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET supplier_id = '10000000-0000-0000-0000-000000000033' WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order supplier update');
 SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET total = 10 WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order business fact update');
+SELECT pg_temp.assert_error($q$UPDATE purchase_orders SET status = 'CANCELLED' WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order status regression');
 SELECT pg_temp.assert_error($q$DELETE FROM purchase_orders WHERE id = '10000000-0000-0000-0000-000000000010'$q$, '55000', 'receipt linked purchase-order delete');
 UPDATE purchase_order_items SET quantity_received = 3 WHERE id = '10000000-0000-0000-0000-000000000011';
 

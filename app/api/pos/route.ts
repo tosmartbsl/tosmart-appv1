@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Prisma } from '@/generated/prisma/client'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import { ApiError } from '@/lib/api/errors'
 import { apiSuccess, handleApiRequest } from '@/lib/api/response'
@@ -61,16 +62,37 @@ const saleSelect = {
   items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true } },
 } as const
 
-export async function GET(): Promise<Response> {
+function getPrismaValidationFields(error: Error) {
+  const matches = [...error.message.matchAll(/(?:Unknown argument|Unknown field|Argument|Invalid value for argument)\s+[`'\"]([^`'\"]+)[`'\"]/g)]
+  return [...new Set(matches.map(match => match[1]))].slice(0, 6)
+}
+
+function getDateWindow(request: Request) {
+  const url = new URL(request.url)
+  const from = url.searchParams.get('from')
+  const to = url.searchParams.get('to')
+  if (!from && !to) return null
+  const start = from ? new Date(from) : null
+  const end = to ? new Date(to) : null
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    throw new ApiError(400, 'INVALID_DATE_RANGE', 'Rentang tanggal laporan tidak valid.')
+  }
+  return { gte: start, lt: end }
+}
+
+export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
     const actor = await requirePermission(PERMISSIONS.posView)
-    const sales = await getPrismaClient().sale.findMany({
-      where: { storeId: actor.storeId, orderType: 'POS' },
+    const dateWindow = getDateWindow(request)
+    const rows = await getPrismaClient().sale.findMany({
+      where: { storeId: actor.storeId, orderType: 'POS', ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
-      take: 100,
+      take: dateWindow ? 5001 : 100,
       select: saleSelect,
     })
-    return apiSuccess({ sales: sales.map(asSaleView) })
+    const truncated = Boolean(dateWindow && rows.length > 5000)
+    const sales = rows.slice(0, 5000).map(asSaleView)
+    return apiSuccess({ sales, truncated })
   })
 }
 
@@ -87,15 +109,18 @@ export async function POST(request: Request): Promise<Response> {
     if ([...quantities.values()].some(quantity => quantity > 10000)) throw new ApiError(400, 'INVALID_QUANTITY', 'Jumlah produk melewati batas transaksi.')
 
     const prisma = getPrismaClient()
+    let checkoutStage = 'checking idempotency key'
     const saved = await prisma.$transaction(async tx => {
       const existingSale = await tx.sale.findFirst({ where: { storeId: actor.storeId, idempotencyKey }, select: saleSelect })
       if (existingSale) return { sale: existingSale, repeated: true }
 
+      checkoutStage = 'checking cashier session'
       const openSession = await tx.cashSession.findFirst({
         where: { storeId: actor.storeId, userId: actor.id, status: 'OPEN' },
         orderBy: { openedAt: 'desc' },
         select: { id: true, warehouseId: true },
       })
+      checkoutStage = 'preparing warehouse'
       const warehouse = openSession
         ? { id: openSession.warehouseId }
         : await tx.warehouse.upsert({
@@ -104,12 +129,14 @@ export async function POST(request: Request): Promise<Response> {
           update: { isActive: true },
           select: { id: true },
         })
+      checkoutStage = 'loading product records'
       const products = await tx.product.findMany({
         where: { storeId: actor.storeId, isActive: true, id: { in: [...quantities.keys()] } },
         select: { id: true, sku: true, name: true, salePrice: true, hpp: true, category: { select: { name: true } }, baseUnit: { select: { name: true } } },
       })
       if (products.length !== quantities.size) throw new ApiError(400, 'PRODUCT_UNAVAILABLE', 'Satu atau lebih produk tidak tersedia.')
 
+      checkoutStage = 'checking stock availability'
       const stockRows = await tx.stockBalance.findMany({ where: { storeId: actor.storeId, warehouseId: warehouse.id, productId: { in: [...quantities.keys()] } }, select: { productId: true, quantity: true } })
       const stockByProduct = new Map(stockRows.map(row => [row.productId, Number(row.quantity)]))
       const itemRows = products.map(product => {
@@ -122,6 +149,7 @@ export async function POST(request: Request): Promise<Response> {
       const total = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
       if (input.payment === 'Tunai' && (input.cashReceived ?? 0) < total) throw new ApiError(400, 'INSUFFICIENT_PAYMENT', 'Nominal tunai belum mencukupi.')
 
+      checkoutStage = 'resolving customer'
       let customerId: string | undefined
       const customerName = input.customerName.trim()
       const customerPhone = input.customerPhone.trim()
@@ -134,6 +162,18 @@ export async function POST(request: Request): Promise<Response> {
 
       const now = new Date()
       const invoiceNo = `POS-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+      const saleItemData: Prisma.SaleItemUncheckedCreateWithoutSaleInput[] = itemRows.map(({ product, quantity, unitPrice, lineTotal }) => ({
+        productId: product.id,
+        skuSnapshot: product.sku,
+        nameSnapshot: product.name,
+        categorySnapshot: product.category.name,
+        quantity,
+        unitNameSnapshot: product.baseUnit.name,
+        unitPrice,
+        hppSnapshot: product.hpp,
+        lineTotal,
+      }))
+      checkoutStage = 'creating sale and line items'
       const sale = await tx.sale.create({
         data: {
           storeId: actor.storeId,
@@ -149,21 +189,11 @@ export async function POST(request: Request): Promise<Response> {
           total,
           soldAt: now,
           idempotencyKey,
-          items: { create: itemRows.map(({ product, quantity, unitPrice, lineTotal }) => ({
-            storeId: actor.storeId,
-            productId: product.id,
-            skuSnapshot: product.sku,
-            nameSnapshot: product.name,
-            categorySnapshot: product.category.name,
-            quantity,
-            unitNameSnapshot: product.baseUnit.name,
-            unitPrice,
-            hppSnapshot: product.hpp,
-            lineTotal,
-          })) },
+          items: { create: saleItemData },
         },
         select: { id: true, items: { select: { id: true, productId: true, quantity: true, hppSnapshot: true } } },
       })
+      checkoutStage = 'recording payment'
       const cashReceived = input.payment === 'Tunai' ? input.cashReceived ?? 0 : undefined
       await tx.payment.create({
         data: {
@@ -179,6 +209,7 @@ export async function POST(request: Request): Promise<Response> {
         },
       })
 
+      checkoutStage = 'posting stock ledger entries'
       for (const item of sale.items) {
         const quantity = quantities.get(item.productId)!
         const changed = await tx.stockBalance.updateMany({
@@ -202,9 +233,15 @@ export async function POST(request: Request): Promise<Response> {
         await tx.ledgerSaleSource.create({ data: { storeId: actor.storeId, ledgerId: ledger.id, saleItemId: item.id, productId: item.productId } })
       }
 
+      checkoutStage = 'loading saved receipt'
       const created = await tx.sale.findUniqueOrThrow({ where: { id: sale.id }, select: saleSelect })
       return { sale: created, repeated: false }
-    }, { isolationLevel: 'Serializable' })
+    }, { isolationLevel: 'Serializable' }).catch(error => {
+      if (error instanceof Error && error.name === 'PrismaClientValidationError') {
+        console.error('[api/pos] Checkout validation failed', { stage: checkoutStage, fields: getPrismaValidationFields(error) })
+      }
+      throw error
+    })
 
     return apiSuccess({ sale: asSaleView(saved.sale), repeated: saved.repeated }, saved.repeated ? 200 : 201)
   })

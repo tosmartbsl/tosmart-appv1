@@ -344,8 +344,10 @@ export default function DashboardOverview({ user }: { user: User }) {
   const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
   const canViewPurchases = roleHasPermission(user.role, PERMISSIONS.purchasingView)
   const canViewProducts = roleHasPermission(user.role, PERMISSIONS.productsView)
-  const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<DashboardSalesData, Error>(canViewSales ? '/api/pos' : null, fetchDashboardData)
-  const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchases ? '/api/purchases' : null, fetchDashboardData)
+  const windows = useMemo(() => getDateWindows(range, now), [range, now])
+  const transactionQuery = `from=${encodeURIComponent(windows.previous.start.toISOString())}&to=${encodeURIComponent(windows.current.end.toISOString())}`
+  const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<DashboardSalesData, Error>(canViewSales ? `/api/pos?${transactionQuery}` : null, fetchDashboardData)
+  const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchases ? `/api/purchases?${transactionQuery}` : null, fetchDashboardData)
   const { data: catalogData, error: catalogError, mutate: mutateCatalog } = useSWR<DashboardCatalogData, Error>(canViewProducts ? '/api/catalog?mode=products' : null, fetchDashboardData)
   const sales = salesData?.sales ?? []
   const purchases = purchasesData?.purchases ?? []
@@ -361,7 +363,6 @@ export default function DashboardOverview({ user }: { user: User }) {
 
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
   const productsBySku = useMemo(() => new Map(products.map((product) => [product.sku.toLocaleLowerCase('id-ID'), product])), [products])
-  const windows = useMemo(() => getDateWindows(range, now), [range, now])
   const currentSales = useMemo(() => sales.filter((sale) => isInWindow(sale, windows.current)), [sales, windows])
   const previousSales = useMemo(() => sales.filter((sale) => isInWindow(sale, windows.previous)), [sales, windows])
   const currentRevenue = useMemo(() => currentSales.reduce((total, sale) => total + saleTotal(sale), 0), [currentSales])
