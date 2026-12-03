@@ -4,6 +4,8 @@ import { hashPassword } from './password'
 
 const inputSchema = z.object({
   storeCode: z.string().trim().min(1).max(40).transform((value) => value.toUpperCase()),
+  storeName: z.string().trim().min(1).max(160).optional(),
+  name: z.string().trim().min(1).max(180).optional(),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(8).max(1024),
 })
@@ -45,11 +47,21 @@ export async function provisionInitialSuperAdmin(
       }
     }
 
-    const store = await tx.store.findUnique({
+    let store = await tx.store.findUnique({
       where: { code: input.storeCode },
       select: { id: true, isActive: true },
     })
-    if (!store?.isActive) {
+    if (!store) {
+      const existingStoreCount = await tx.store.count()
+      if (existingStoreCount > 0 || !input.storeName) {
+        throw new SuperAdminProvisioningError('The store code is invalid or inactive.')
+      }
+      store = await tx.store.create({
+        data: { code: input.storeCode, name: input.storeName },
+        select: { id: true, isActive: true },
+      })
+    }
+    if (!store.isActive) {
       throw new SuperAdminProvisioningError('The store code is invalid or inactive.')
     }
 
@@ -75,7 +87,7 @@ export async function provisionInitialSuperAdmin(
       data: {
         storeId: store.id,
         email: input.email,
-        name: input.email.split('@')[0].slice(0, 180) || 'Super Admin',
+        name: input.name ?? (input.email.split('@')[0].slice(0, 180) || 'Super Admin'),
         passwordHash,
       },
       select: { id: true },

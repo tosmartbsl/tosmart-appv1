@@ -11,10 +11,12 @@ type State = {
   permissionIds: string[]
   assignedPermissionIds: string[]
   storeAvailable: boolean
+  storeCount: number
+  storeCreated: boolean
   lockAcquisitions: number
 }
 
-function createPrismaFake(options: { storeAvailable?: boolean; existingEmail?: string } = {}) {
+function createPrismaFake(options: { storeAvailable?: boolean; existingEmail?: string; storeCount?: number } = {}) {
   const state: State = {
     role: null,
     user: options.existingEmail
@@ -24,6 +26,8 @@ function createPrismaFake(options: { storeAvailable?: boolean; existingEmail?: s
     permissionIds: ['perm-1', 'perm-2'],
     assignedPermissionIds: [],
     storeAvailable: options.storeAvailable ?? true,
+    storeCount: options.storeCount ?? 1,
+    storeCreated: false,
     lockAcquisitions: 0,
   }
   let transactionTail = Promise.resolve()
@@ -48,7 +52,14 @@ function createPrismaFake(options: { storeAvailable?: boolean; existingEmail?: s
       },
     },
     store: {
-      findUnique: async () => state.storeAvailable ? { id: 'store-1', isActive: true } : null,
+      findUnique: async () => state.storeAvailable ? { id: state.storeCreated ? 'store-created' : 'store-1', isActive: true } : null,
+      count: async () => state.storeCount,
+      create: async () => {
+        state.storeCreated = true
+        state.storeAvailable = true
+        state.storeCount += 1
+        return { id: 'store-created', isActive: true }
+      },
     },
     user: {
       findUnique: async () => state.user ? { id: state.user.id } : null,
@@ -98,6 +109,15 @@ test('creates the first Super Admin, assigns all configured permissions and stor
   assert.deepEqual(state.assignedPermissionIds, state.permissionIds)
   assert.equal(state.activeSuperAdmin, true)
   assert.equal(state.lockAcquisitions, 1)
+})
+
+test('creates the first store and Super Admin together when the database has no stores', async () => {
+  const { prisma, state } = createPrismaFake({ storeAvailable: false, storeCount: 0 })
+  await provisionInitialSuperAdmin(prisma, { ...input, storeName: 'Toko Pertama', name: 'Pemilik Tosmart' })
+
+  assert.equal(state.storeCreated, true)
+  assert.equal(state.user?.email, input.email)
+  assert.equal(state.activeSuperAdmin, true)
 })
 
 test('rejects the second provisioning attempt', async () => {

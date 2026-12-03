@@ -79,7 +79,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}
       <button className="button button-green auth-submit" type="submit" disabled={loading}>{loading?'Memeriksa akun…':info.button}<ArrowRight size={16}/></button>
     </form>
-      {mode === 'login' && <p className="auth-switch">Akun Tosmart dibuat dan diberikan oleh administrator toko. Gunakan kode toko dari administrator.</p>}
+      {mode === 'login' && <p className="auth-switch">Akun Tosmart dibuat oleh administrator toko. <Link href="/register">Daftarkan Super Admin pertama</Link> hanya untuk penyiapan awal.</p>}
     {mode==='forgot' && <Link href="/login" className="auth-secondary-link">Kembali ke halaman masuk</Link>}{mode==='reset' && <Link href="/login" className="auth-secondary-link">Kembali ke halaman masuk</Link>}
     <p className="auth-legal">Dengan melanjutkan, kamu menyetujui <a href="#ketentuan">Ketentuan Layanan</a> dan <a href="#privasi">Kebijakan Privasi</a> Tosmart.</p>
   </div><div className="auth-mobile-foot"><span><ShieldCheck size={14}/> Dibuat untuk ritel Indonesia</span><span>© Tosmart 2026</span></div></section></main>

@@ -487,6 +487,7 @@ button { color:inherit; }
 .auth-submit { position:relative; justify-content:center; }
 .auth-submit svg { position:absolute; right:14px; margin-left:0; }
 .auth-promo-orb,.promo-copy,.promo-dashboard-card,.promo-order { display:none; }
+.auth-promo .promo-copy.super-admin-promo-copy { display:block; }
 .promo-illustration.promo-cashier { display:grid; place-items:center; width:min(100%,680px); padding:0; margin:auto; border:0; background:transparent; box-shadow:none; }
 @media (max-width:760px) {
   .landing-simplified .site-header-inner { padding:0 20px; }
