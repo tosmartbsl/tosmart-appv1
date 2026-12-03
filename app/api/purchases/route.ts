@@ -79,24 +79,39 @@ function purchaseView(row: Awaited<ReturnType<typeof loadPurchases>>[number]) {
   }
 }
 
-async function loadPurchases(storeId: string) {
+async function loadPurchases(storeId: string, dateWindow?: { gte: Date; lt: Date } | null) {
   return getPrismaClient().purchaseOrder.findMany({
-    where: { storeId },
+    where: { storeId, ...(dateWindow ? { orderedAt: dateWindow } : {}) },
     orderBy: [{ orderedAt: 'desc' }, { createdAt: 'desc' }],
-    take: 200,
+    take: dateWindow ? 5001 : 200,
     select: purchaseSelect,
   })
 }
 
-export async function GET(): Promise<Response> {
+function getDateWindow(request: Request) {
+  const url = new URL(request.url)
+  const from = url.searchParams.get('from')
+  const to = url.searchParams.get('to')
+  if (!from && !to) return null
+  const start = from ? new Date(from) : null
+  const end = to ? new Date(to) : null
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    throw new ApiError(400, 'INVALID_DATE_RANGE', 'Rentang tanggal laporan tidak valid.')
+  }
+  return { gte: start, lt: end }
+}
+
+export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
     const actor = await requirePermission(PERMISSIONS.purchasingView)
+    const dateWindow = getDateWindow(request)
     const prisma = getPrismaClient()
     const [rows, suppliers] = await Promise.all([
-      loadPurchases(actor.storeId),
+      loadPurchases(actor.storeId, dateWindow),
       prisma.supplier.findMany({ where: { storeId: actor.storeId, isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, phone: true } }),
     ])
-    return apiSuccess({ purchases: rows.map(purchaseView), suppliers })
+    const truncated = Boolean(dateWindow && rows.length > 5000)
+    return apiSuccess({ purchases: rows.slice(0, 5000).map(purchaseView), suppliers, truncated })
   })
 }
 
