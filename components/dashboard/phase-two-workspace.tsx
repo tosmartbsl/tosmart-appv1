@@ -9,11 +9,11 @@ import { TOSCO_CATEGORY, ensureToscoCategory, ensureToscoProducts } from '@/lib/
 import { DEFAULT_PRODUCT_UNITS, PRODUCT_UNIT_STORAGE_KEY, isValidUnitConversionFactor, parseProductUnits, type ProductPurchaseUnit } from '@/lib/product-units'
 import ProductPurchaseUnitsEditor, { type PurchaseUnitDraft } from './product-purchase-units-editor'
 import PosTransactionHistory from './pos-transaction-history'
+import { useAuthSession } from '@/components/auth/session-provider'
 
 type Product = { id: number; name: string; sku: string; category: string; price: number; cost: number; stock: number; min: number; status: boolean; color: string; unit: string; purchaseUnits?: ProductPurchaseUnit[] }
 type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string; unit?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; orderStatus?: 'waiting' | 'ready'; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
-type User = { name: string; email: string; role: string }
 const seedProducts: Product[] = [
   { id: 1, name: 'Beras Premium 5 kg', sku: 'BRG-001', category: 'Sembako', price: 78500, cost: 65000, stock: 42, min: 10, status: true, color: 'rice', unit: 'Karung' },
   { id: 2, name: 'Minyak Goreng 2 L', sku: 'BRG-014', category: 'Sembako', price: 36800, cost: 31500, stock: 8, min: 12, status: true, color: 'oil', unit: 'Botol' },
@@ -38,7 +38,7 @@ function loadSales(): Sale[] { try { const value = localStorage.getItem('tosmart
 export default function PhaseTwoWorkspace() {
   const pathname = usePathname()
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuthSession()
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -64,8 +64,6 @@ export default function PhaseTwoWorkspace() {
   const isCatalog = pathname === '/catalog'
   const isInventory = pathname === '/inventory'
   useEffect(() => {
-    const raw = localStorage.getItem('tosmart-session')
-    if (raw) { try { setUser(JSON.parse(raw) as User) } catch { localStorage.removeItem('tosmart-session') } }
     const savedProducts = loadProducts()
     setProducts(savedProducts)
     setSales(loadSales())
@@ -76,7 +74,6 @@ export default function PhaseTwoWorkspace() {
     if (reconciledUnits.length !== savedUnits.length) localStorage.setItem(PRODUCT_UNIT_STORAGE_KEY, JSON.stringify(reconciledUnits))
     setReady(true)
   }, [])
-  useEffect(() => { if (ready && !user) router.replace('/login') }, [ready, user, router])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-products', JSON.stringify(products)) }, [products, ready])
   useEffect(() => { if (ready) localStorage.setItem('tosmart-categories', JSON.stringify(categories)) }, [categories, ready])
   useEffect(() => { if (ready) localStorage.setItem(PRODUCT_UNIT_STORAGE_KEY, JSON.stringify(units)) }, [units, ready])
