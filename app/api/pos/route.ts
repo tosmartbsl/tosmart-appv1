@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TOSCO_CATEGORY } from '@/lib/tosco'
 import { ApiError } from '@/lib/api/errors'
 import { apiSuccess, handleApiRequest } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
@@ -143,6 +144,7 @@ export async function POST(request: Request): Promise<Response> {
           cashSessionId: openSession?.id,
           warehouseId: warehouse.id,
           saleStatus: 'COMPLETED',
+          fulfillmentStatus: itemRows.some(({ product }) => product.category.name === TOSCO_CATEGORY) ? 'WAITING' : null,
           subtotal: total,
           total,
           soldAt: now,

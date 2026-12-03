@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import useSWR from 'swr'
 import Link from 'next/link'
 import {
   Area,
@@ -43,11 +44,13 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
+import { PERMISSIONS } from '@/lib/auth/permission-codes'
+import { roleHasPermission } from '@/lib/auth/role-permissions'
 import styles from './dashboard-overview.module.css'
 
 type User = { name: string; email: string; role: string }
 type Product = {
-  id: number
+  id: string
   name: string
   sku: string
   category: string
@@ -59,7 +62,7 @@ type Product = {
   unit?: string
 }
 type SaleItem = {
-  id: number
+  id: string
   name: string
   sku: string
   quantity: number
@@ -79,7 +82,9 @@ type Sale = {
 type Purchase = { id: string; supplier: string; date: string; total: number; status?: string }
 type Range = 'today' | 'week' | 'month' | 'year'
 type DateWindow = { start: Date; end: Date }
-type DashboardSnapshot = { sales: Sale[]; purchases: Purchase[]; products: Product[]; categories: string[] }
+type DashboardSalesData = { sales: Sale[] }
+type DashboardPurchaseData = { purchases: Purchase[] }
+type DashboardCatalogData = { products: Product[]; categories: string[] }
 type Trend = { label: string; direction: 'up' | 'down' | 'flat' }
 type Metric = {
   label: string
@@ -132,23 +137,11 @@ const CATEGORY_CHART_CONFIG = {
 const formatCurrency = (value: number) => `Rp ${Math.round(value || 0).toLocaleString('id-ID')}`
 const formatNumber = (value: number) => Math.round(value || 0).toLocaleString('id-ID')
 
-function readStoredArray<T>(key: string): T[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) || '[]')
-    return Array.isArray(value) ? value as T[] : []
-  } catch {
-    return []
-  }
-}
-
-function loadDashboardSnapshot(): DashboardSnapshot {
-  const savedCategories = readStoredArray<string>('tosmart-categories')
-  return {
-    sales: readStoredArray<Sale>('tosmart-sales'),
-    purchases: readStoredArray<Purchase>('tosmart-purchases'),
-    products: readStoredArray<Product>('tosmart-products'),
-    categories: savedCategories.length ? savedCategories : DEFAULT_CATEGORIES,
-  }
+async function fetchDashboardData<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: 'no-store' })
+  const payload = await response.json()
+  if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Data dashboard gagal dimuat.')
+  return payload.data as T
 }
 
 function startOfDay(date: Date) {
@@ -209,10 +202,10 @@ function saleTotal(sale: Sale) {
 
 function getProductForItem(
   item: SaleItem,
-  productsById: Map<number, Product>,
+  productsById: Map<string, Product>,
   productsBySku: Map<string, Product>,
 ) {
-  return productsById.get(Number(item.id)) || productsBySku.get(item.sku.toLocaleLowerCase('id-ID'))
+  return productsById.get(item.id) || productsBySku.get(item.sku.toLocaleLowerCase('id-ID'))
 }
 
 function visibleCategory(value?: string) {
@@ -223,7 +216,7 @@ function visibleCategory(value?: string) {
 
 function itemCategory(
   item: SaleItem,
-  productsById: Map<number, Product>,
+  productsById: Map<string, Product>,
   productsBySku: Map<string, Product>,
 ) {
   const productCategory = visibleCategory(getProductForItem(item, productsById, productsBySku)?.category)
@@ -238,7 +231,7 @@ function isInWindow(sale: Sale, window: DateWindow) {
 
 function profitForSales(
   sales: Sale[],
-  productsById: Map<number, Product>,
+  productsById: Map<string, Product>,
   productsBySku: Map<string, Product>,
 ) {
   return sales.reduce((total, sale) => total + (sale.items || []).reduce((subtotal, item) => {
@@ -345,37 +338,28 @@ function MetricCard({ metric }: { metric: Metric }) {
 
 export default function DashboardOverview({ user }: { user: User }) {
   const [range, setRange] = useState<Range>('week')
-  const [sales, setSales] = useState<Sale[]>([])
-  const [purchases, setPurchases] = useState<Purchase[]>([])
-  const [products, setProducts] = useState<Product[]>([])
-  const [storedCategories, setStoredCategories] = useState<string[]>(DEFAULT_CATEGORIES)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
-
-  const refreshDashboard = useCallback(() => {
-    const snapshot = loadDashboardSnapshot()
-    setSales(snapshot.sales)
-    setPurchases(snapshot.purchases)
-    setProducts(snapshot.products)
-    setStoredCategories(snapshot.categories)
+  const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
+  const canViewPurchases = roleHasPermission(user.role, PERMISSIONS.purchasingView)
+  const canViewProducts = roleHasPermission(user.role, PERMISSIONS.productsView)
+  const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<DashboardSalesData, Error>(canViewSales ? '/api/pos' : null, fetchDashboardData)
+  const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchases ? '/api/purchases' : null, fetchDashboardData)
+  const { data: catalogData, error: catalogError, mutate: mutateCatalog } = useSWR<DashboardCatalogData, Error>(canViewProducts ? '/api/catalog?mode=products' : null, fetchDashboardData)
+  const sales = salesData?.sales ?? []
+  const purchases = purchasesData?.purchases ?? []
+  const products = catalogData?.products ?? []
+  const storedCategories = catalogData?.categories ?? []
+  const dashboardError = salesError || purchasesError || catalogError
+  const refreshDashboard = () => {
+    void Promise.all([mutateSales(), mutatePurchases(), mutateCatalog()])
     const refreshedAt = new Date()
     setUpdatedAt(refreshedAt)
     setNow(refreshedAt)
-  }, [])
+  }
 
-  useEffect(() => {
-    refreshDashboard()
-    const refreshOnStorageChange = () => refreshDashboard()
-    window.addEventListener('storage', refreshOnStorageChange)
-    window.addEventListener('tosmart:data-updated', refreshOnStorageChange)
-    return () => {
-      window.removeEventListener('storage', refreshOnStorageChange)
-      window.removeEventListener('tosmart:data-updated', refreshOnStorageChange)
-    }
-  }, [refreshDashboard])
-
-  const productsById = useMemo(() => new Map(products.map((product) => [Number(product.id), product])), [products])
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
   const productsBySku = useMemo(() => new Map(products.map((product) => [product.sku.toLocaleLowerCase('id-ID'), product])), [products])
   const windows = useMemo(() => getDateWindows(range, now), [range, now])
   const currentSales = useMemo(() => sales.filter((sale) => isInWindow(sale, windows.current)), [sales, windows])

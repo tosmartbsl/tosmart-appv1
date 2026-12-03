@@ -1,35 +1,34 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import useSWR from 'swr'
 import Link from 'next/link'
 import { Check, Coffee, Package, Search } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
-import { TOSCO_CATEGORY, ensureToscoProducts } from '@/lib/tosco'
+import { TOSCO_CATEGORY } from '@/lib/tosco'
 import { useAuthSession } from '@/components/auth/session-provider'
 import { PERMISSIONS } from '@/lib/auth/permission-codes'
 import { getRoleHomePath, roleCanAccessRoute, roleHasPermission } from '@/lib/auth/role-permissions'
-type Product = { id: number; name: string; sku: string; category: string }
-type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
+type SaleItem = { id: string; name: string; sku: string; quantity: number; price: number; category?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; orderStatus?: 'waiting' | 'ready' | 'completed'; customer?: string; cashier?: string; items?: SaleItem[] }
 type OrderRow = { sale: Sale; toscoItems: SaleItem[]; otherItems: SaleItem[]; toscoTotal: number; toscoQty: number }
+type OrdersResponse = { sales: Sale[] }
 
 const currency = (value: number) => `Rp ${value.toLocaleString('id-ID')}`
-const read = <T,>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback } catch { return fallback } }
+async function fetchOrders(url: string): Promise<OrdersResponse> {
+  const response = await fetch(url, { cache: 'no-store' })
+  const payload = await response.json()
+  if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Gagal memuat daftar pesanan.')
+  return payload.data as OrdersResponse
+}
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
 const formatTime = (iso: string) => `${new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`
 const dateRanges = ['Semua waktu', 'Hari ini', '7 hari terakhir', 'Bulan ini']
 const paymentMethods = ['Semua metode', 'Tunai', 'QRIS', 'Debit']
 
 // Kategori item diambil dari data transaksi terbaru; transaksi lama dicocokkan ke katalog produk.
-function resolveCategory(item: SaleItem, products: Product[]): string {
-  if (item.category) return item.category
-  const byId = products.find(product => product.id === item.id)
-  if (byId) return byId.category
-  const bySku = products.find(product => item.sku && product.sku === item.sku)
-  if (bySku) return bySku.category
-  const byName = products.find(product => product.name === item.name)
-  if (byName) return byName.category
-  return ''
+function resolveCategory(item: SaleItem): string {
+  return item.category ?? ''
 }
 
 export default function OrdersWorkspace() {
@@ -37,35 +36,35 @@ export default function OrdersWorkspace() {
   const canSearchOrders = roleHasPermission(user.role, PERMISSIONS.ordersSearch)
   const canUpdateOrders = roleHasPermission(user.role, PERMISSIONS.ordersUpdate)
   const canOpenPos = roleCanAccessRoute(user.role, '/pos')
-  const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [sales, setSales] = useState<Sale[]>([])
-  const [products, setProducts] = useState<Product[]>([])
   const [query, setQuery] = useState('')
   const [dateRange, setDateRange] = useState(dateRanges[0])
   const [payment, setPayment] = useState(paymentMethods[0])
   const [notice, setNotice] = useState('')
   const noticeTimer = useRef<number | null>(null)
   useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current) }, [])
-  useEffect(() => {
-    setProducts(ensureToscoProducts(read<{ id: number; name: string; sku: string; category: string }[]>('tosmart-products', [])))
-    setSales(read<Sale[]>('tosmart-sales', []))
-    setReady(true)
-  }, [])
-  useEffect(() => { if (ready) localStorage.setItem('tosmart-sales', JSON.stringify(sales)) }, [sales, ready])
+  const { data, error, isLoading, mutate } = useSWR<OrdersResponse, Error>(user && roleHasPermission(user.role, PERMISSIONS.ordersView) ? '/api/orders' : null, fetchOrders)
+  const sales = data?.sales ?? []
   const tell = (message: string) => {
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
     setNotice(message)
     noticeTimer.current = window.setTimeout(() => { setNotice(''); noticeTimer.current = null }, 2200)
   }
-  const markOrderCompleted = (invoice: string) => {
+  const markOrderCompleted = async (invoice: string) => {
     if (!canUpdateOrders) return
-    setSales(current => current.map(sale => sale.invoice === invoice ? { ...sale, orderStatus: 'completed' } : sale))
-    tell('Status pesanan berhasil diubah menjadi selesai.')
+    try {
+      const response = await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice, status: 'completed' }) })
+      const payload = await response.json()
+      if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Status pesanan gagal diperbarui.')
+      await mutate()
+      tell('Status pesanan berhasil disimpan.')
+    } catch (error) {
+      tell(error instanceof Error ? error.message : 'Status pesanan gagal diperbarui.')
+    }
   }
   const rows = useMemo<OrderRow[]>(() => sales.flatMap(sale => {
     const items = sale.items || []
-    const toscoItems = items.filter(item => resolveCategory(item, products) === TOSCO_CATEGORY)
+    const toscoItems = items.filter(item => resolveCategory(item) === TOSCO_CATEGORY)
     if (!toscoItems.length) return []
     const otherItems = items.filter(item => !toscoItems.includes(item))
     return [{
@@ -75,7 +74,7 @@ export default function OrdersWorkspace() {
       toscoTotal: toscoItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
       toscoQty: toscoItems.reduce((sum, item) => sum + item.quantity, 0),
     }]
-  }), [sales, products])
+  }), [sales])
   const visible = useMemo(() => rows.filter(row => {
     const sale = row.sale
     const haystack = `${sale.invoice} ${sale.customer || ''}`.toLowerCase()
@@ -90,7 +89,8 @@ export default function OrdersWorkspace() {
   }), [rows, query, payment, dateRange])
   const totalCups = visible.reduce((sum, row) => sum + row.toscoQty, 0)
   const totalRevenue = visible.reduce((sum, row) => sum + row.toscoTotal, 0)
-  if (!ready || !user) return <div className="app-loading">Menyiapkan Tosmart…</div>
+  if (!user || isLoading) return <div className="app-loading">Memuat pesanan toko…</div>
+  if (error) return <div className="app-loading" role="alert"><p>{error.message}</p><button type="button" onClick={() => void mutate()}>Coba lagi</button></div>
   return <div className="dashboard-app"><AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} user={user}/><div className="app-main"><Topbar user={user} onMenu={() => setMenuOpen(true)}/><main className="dashboard-content phase-content">
     <div className="dashboard-heading phase-heading"><div><div className="breadcrumb"><Link href={getRoleHomePath(user.role)}>OPERASIONAL TOKO</Link><span>›</span><span>DAFTAR PESANAN</span></div><h1>Daftar Pesanan Kopi Tosco</h1><p>Pantau pesanan kopi yang sudah dibayar dan tandai siap saat selesai dibuat.</p></div></div>
     <section className="product-summary orders-summary" aria-label="Ringkasan pesanan Tosco">
@@ -115,7 +115,7 @@ export default function OrdersWorkspace() {
             <td><div className="order-items">{row.toscoItems.map(item => <span key={`tosco-${item.id}-${item.sku}`} className="coffee-badge" data-testid="order-coffee-badge"><Coffee size={12}/>{item.name} × {item.quantity}</span>)}{row.otherItems.map(item => <span key={`other-${item.id}-${item.sku}`} className="muted-item-tag"><Package size={11}/>{item.name} × {item.quantity}</span>)}</div></td>
             <td><b>{currency(row.sale.total)}</b></td>
             <td><b className="tosco-amount">{currency(row.toscoTotal)}</b><br/><small>{row.toscoQty} cup kopi</small></td>
-            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
+            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => void markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
           </tr>)}</tbody>
         </table></div>
         <div className="table-bottom">Menampilkan {visible.length} pesanan kategori Tosco <span>Item non-kopi tetap ditampilkan sebagai bagian transaksi</span></div>

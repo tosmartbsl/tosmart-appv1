@@ -13,7 +13,7 @@ export type PurchaseLineDraft = {
 }
 
 type ProductOption = {
-  id: number
+  id: string
   name: string
   sku: string
   cost: number
@@ -43,9 +43,9 @@ export default function PurchaseLinesEditor({ products, lines, onChangeLine, onA
         </button>
       </div>
       {lines.map((line, index) => {
-        const product = products.find((item) => item.id === Number(line.productId))
+        const product = products.find((item) => item.id === line.productId)
         const unitOptions = product ? getProductUnitOptions(product) : []
-        const availableProducts = products.filter((item) => item.id === Number(line.productId) || !lines.some((other, otherIndex) => otherIndex !== index && Number(other.productId) === item.id))
+        const availableProducts = products.filter((item) => item.id === line.productId || !lines.some((other, otherIndex) => otherIndex !== index && other.productId === item.id))
         return (
           <fieldset className="purchase-line-card" key={`${line.productId}-${index}`}>
             <legend className="sr-only">Item pesanan {index + 1}</legend>
