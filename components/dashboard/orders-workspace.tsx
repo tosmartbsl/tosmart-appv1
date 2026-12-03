@@ -6,6 +6,8 @@ import { Check, Coffee, Package, Search } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY, ensureToscoProducts } from '@/lib/tosco'
 import { useAuthSession } from '@/components/auth/session-provider'
+import { PERMISSIONS } from '@/lib/auth/permission-codes'
+import { getRoleHomePath, roleCanAccessRoute, roleHasPermission } from '@/lib/auth/role-permissions'
 type Product = { id: number; name: string; sku: string; category: string }
 type SaleItem = { id: number; name: string; sku: string; quantity: number; price: number; category?: string }
 type Sale = { invoice: string; date: string; total: number; payment: string; status?: string; orderStatus?: 'waiting' | 'ready' | 'completed'; customer?: string; cashier?: string; items?: SaleItem[] }
@@ -32,6 +34,9 @@ function resolveCategory(item: SaleItem, products: Product[]): string {
 
 export default function OrdersWorkspace() {
   const { user } = useAuthSession()
+  const canSearchOrders = roleHasPermission(user.role, PERMISSIONS.ordersSearch)
+  const canUpdateOrders = roleHasPermission(user.role, PERMISSIONS.ordersUpdate)
+  const canOpenPos = roleCanAccessRoute(user.role, '/pos')
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sales, setSales] = useState<Sale[]>([])
@@ -54,6 +59,7 @@ export default function OrdersWorkspace() {
     noticeTimer.current = window.setTimeout(() => { setNotice(''); noticeTimer.current = null }, 2200)
   }
   const markOrderCompleted = (invoice: string) => {
+    if (!canUpdateOrders) return
     setSales(current => current.map(sale => sale.invoice === invoice ? { ...sale, orderStatus: 'completed' } : sale))
     tell('Status pesanan berhasil diubah menjadi selesai.')
   }
@@ -86,7 +92,7 @@ export default function OrdersWorkspace() {
   const totalRevenue = visible.reduce((sum, row) => sum + row.toscoTotal, 0)
   if (!ready || !user) return <div className="app-loading">Menyiapkan Tosmart…</div>
   return <div className="dashboard-app"><AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} user={user}/><div className="app-main"><Topbar user={user} onMenu={() => setMenuOpen(true)}/><main className="dashboard-content phase-content">
-    <div className="dashboard-heading phase-heading"><div><div className="breadcrumb"><Link href="/dashboard">OPERASIONAL TOKO</Link><span>›</span><span>DAFTAR PESANAN</span></div><h1>Daftar Pesanan Kopi Tosco</h1><p>Pantau pesanan kopi yang sudah dibayar dan tandai siap saat selesai dibuat.</p></div></div>
+    <div className="dashboard-heading phase-heading"><div><div className="breadcrumb"><Link href={getRoleHomePath(user.role)}>OPERASIONAL TOKO</Link><span>›</span><span>DAFTAR PESANAN</span></div><h1>Daftar Pesanan Kopi Tosco</h1><p>Pantau pesanan kopi yang sudah dibayar dan tandai siap saat selesai dibuat.</p></div></div>
     <section className="product-summary orders-summary" aria-label="Ringkasan pesanan Tosco">
       <div data-testid="orders-metric-tosco-count"><span>Total pesanan Tosco</span><b>{visible.length}</b><small>Transaksi memuat kopi</small></div>
       <div data-testid="orders-metric-tosco-cups"><span>Cup kopi terjual</span><b>{totalCups}</b><small>Total porsi minuman kopi</small></div>
@@ -94,10 +100,10 @@ export default function OrdersWorkspace() {
     </section>
     <div className="panel product-table-panel orders-panel">
       <div className="product-toolbar orders-toolbar">
-        <label className="product-search"><Search size={16}/><input data-testid="orders-search-input" aria-label="Cari pesanan" placeholder="Cari no. invoice atau pelanggan…" value={query} onChange={event => setQuery(event.target.value)}/></label>
-        <select data-testid="orders-filter-date" aria-label="Filter waktu transaksi" value={dateRange} onChange={event => setDateRange(event.target.value)}>{dateRanges.map(option => <option key={option}>{option}</option>)}</select>
-        <select data-testid="orders-filter-payment" aria-label="Filter metode pembayaran" value={payment} onChange={event => setPayment(event.target.value)}>{paymentMethods.map(option => <option key={option}>{option}</option>)}</select>
-        {(query || dateRange !== dateRanges[0] || payment !== paymentMethods[0]) && <button className="orders-reset" onClick={() => { setQuery(''); setDateRange(dateRanges[0]); setPayment(paymentMethods[0]) }}>Atur ulang</button>}
+        {canSearchOrders && <label className="product-search"><Search size={16}/><input data-testid="orders-search-input" aria-label="Cari pesanan" placeholder="Cari no. invoice atau pelanggan…" value={query} onChange={event => setQuery(event.target.value)}/></label>}
+        {canUpdateOrders && <><select data-testid="orders-filter-date" aria-label="Filter waktu transaksi" value={dateRange} onChange={event => setDateRange(event.target.value)}>{dateRanges.map(option => <option key={option}>{option}</option>)}</select>
+        <select data-testid="orders-filter-payment" aria-label="Filter metode pembayaran" value={payment} onChange={event => setPayment(event.target.value)}>{paymentMethods.map(option => <option key={option}>{option}</option>)}</select></>}
+        {(query || canUpdateOrders && (dateRange !== dateRanges[0] || payment !== paymentMethods[0])) && <button className="orders-reset" onClick={() => { setQuery(''); setDateRange(dateRanges[0]); setPayment(paymentMethods[0]) }}>Atur ulang</button>}
       </div>
       {visible.length ? <>
         <div className="table-scroll"><table className="product-table orders-table" data-testid="orders-tosco-table">
@@ -109,11 +115,11 @@ export default function OrdersWorkspace() {
             <td><div className="order-items">{row.toscoItems.map(item => <span key={`tosco-${item.id}-${item.sku}`} className="coffee-badge" data-testid="order-coffee-badge"><Coffee size={12}/>{item.name} × {item.quantity}</span>)}{row.otherItems.map(item => <span key={`other-${item.id}-${item.sku}`} className="muted-item-tag"><Package size={11}/>{item.name} × {item.quantity}</span>)}</div></td>
             <td><b>{currency(row.sale.total)}</b></td>
             <td><b className="tosco-amount">{currency(row.toscoTotal)}</b><br/><small>{row.toscoQty} cup kopi</small></td>
-            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
+            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
           </tr>)}</tbody>
         </table></div>
         <div className="table-bottom">Menampilkan {visible.length} pesanan kategori Tosco <span>Item non-kopi tetap ditampilkan sebagai bagian transaksi</span></div>
-      </> : <div className="orders-empty" data-testid="orders-empty-state"><span className="orders-empty-icon"><Coffee size={26}/></span><b>Belum ada transaksi kopi Tosco</b><p>Transaksi kasir POS yang memesan menu kategori Tosco akan otomatis tercatat dan tersaring di halaman ini.</p><Link href="/pos" className="export-button" data-testid="orders-empty-pos-button" onClick={() => tell('Pilih menu kopi di katalog Kasir POS lalu selesaikan pembayaran.')}>Buat pesanan kopi di POS</Link></div>}
+      </> : <div className="orders-empty" data-testid="orders-empty-state"><span className="orders-empty-icon"><Coffee size={26}/></span><b>Belum ada transaksi kopi Tosco</b><p>Transaksi kasir POS yang memesan menu kategori Tosco akan otomatis tercatat dan tersaring di halaman ini.</p>{canOpenPos && <Link href="/pos" className="export-button" data-testid="orders-empty-pos-button" onClick={() => tell('Pilih menu kopi di katalog Kasir POS lalu selesaikan pembayaran.')}>Buat pesanan kopi di POS</Link>}</div>}
     </div>
     {notice && <div className="phase-toast orders-toast" role="status" aria-live="polite" data-testid="orders-toast"><span className="orders-toast-icon"><Check size={15}/></span><span>{notice}</span><span className="orders-toast-progress" aria-hidden="true"/></div>}
   </main></div></div>
