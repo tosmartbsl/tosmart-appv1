@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Activity, ArrowDownRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, ChevronRight, CircleDollarSign, Download, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Users, Wallet, X } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronRight, CircleDollarSign, Download, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Users, Wallet, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import { useAuthSession } from '@/components/auth/session-provider'
@@ -25,8 +25,6 @@ const employeeSeed: Employee[] = [
   { id: 'EMP-003', name: 'Rizky Hidayat', email: 'rizky@tosmart.id', role: 'Staf inventori', shift: 'Pagi · 08.00–16.00', active: true },
 ]
 const nav = [
-  { href: '/customers', label: 'Pelanggan', icon: Users },
-  { href: '/employees', label: 'Karyawan', icon: BriefcaseBusiness },
   { href: '/reports', label: 'Laporan', icon: CircleDollarSign },
 ]
 const idr = (amount: number) => `Rp ${amount.toLocaleString('id-ID')}`

@@ -11,8 +11,8 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Bell, Boxes, Calen
 type User = { name: string; email: string; role: string }
 const navGroups = [
   { title: 'RINGKASAN', links: [{ label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard }] },
-  { title: 'OPERASIONAL TOKO', links: [{ label: 'Kasir POS', href: '/pos', icon: ShoppingBasket }, { label: 'Daftar Pesanan', href: '/orders', icon: ClipboardList }, { label: 'Produk & Inventori', href: '/inventory', icon: Boxes }, { label: 'Pembelian', href: '/purchases', icon: ShoppingCart }, { label: 'Kategori & Master Data', href: '/catalog', icon: Tags }, { label: 'Laporan', href: '/reports', icon: BarChart3 }, { label: 'Riwayat penjualan', href: '/sales', icon: CircleDollarSign }] },
-  { title: 'AKUN & AKSES', links: [{ label: 'Manajemen pengguna', href: '/users', icon: Users }, { label: 'Pelanggan', href: '/customers', icon: Users }, { label: 'Karyawan', href: '/employees', icon: Users }] },
+  { title: 'OPERASIONAL TOKO', links: [{ label: 'Kasir POS', href: '/pos', icon: ShoppingBasket }, { label: 'Daftar Pesanan', href: '/orders', icon: ClipboardList }, { label: 'Produk & Inventori', href: '/inventory', icon: Boxes }, { label: 'Pembelian', href: '/purchases', icon: ShoppingCart }, { label: 'Kategori & Master Data', href: '/catalog', icon: Tags }, { label: 'Laporan', href: '/reports', icon: BarChart3 }] },
+  { title: 'AKUN & AKSES', links: [{ label: 'Manajemen pengguna', href: '/users', icon: Users }] },
 ]
 const metrics = [
   { label: 'Total penjualan', amount: 'Rp 12.840.500', change: '+12,8%', note: 'dibanding periode lalu', direction: 'up', icon: CircleDollarSign, color: 'green' },

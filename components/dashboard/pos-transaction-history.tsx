@@ -1,7 +1,6 @@
 'use client'
 
-import { Fragment, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Package, ReceiptText, Search } from 'lucide-react'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import styles from './pos-transaction-history.module.css'
@@ -72,7 +71,6 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
             <p>Semua penjualan POS tercatat di sini, termasuk transaksi Tosco, non-Tosco, dan campuran.</p>
           </div>
         </div>
-        <Link href="/sales" className={styles.allSalesLink}>Semua penjualan</Link>
       </header>
 
       <div className={styles.toolbar}>
