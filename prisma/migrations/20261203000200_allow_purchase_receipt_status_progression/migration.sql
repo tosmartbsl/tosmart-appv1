@@ -42,13 +42,15 @@ BEGIN
       USING ERRCODE = '55000';
   END IF;
 
-  IF TG_TABLE_NAME = 'purchase_orders' AND OLD.status IS DISTINCT FROM NEW.status THEN
-    IF OLD.status NOT IN ('APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED')
-       OR NEW.status NOT IN ('PARTIALLY_RECEIVED', 'RECEIVED') THEN
-      RAISE EXCEPTION 'A linked purchase order may only advance through its receiving lifecycle'
-        USING ERRCODE = '55000';
+  IF TG_TABLE_NAME = 'purchase_orders' THEN
+    IF OLD.status IS DISTINCT FROM NEW.status THEN
+      IF OLD.status NOT IN ('APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED')
+         OR NEW.status NOT IN ('PARTIALLY_RECEIVED', 'RECEIVED') THEN
+        RAISE EXCEPTION 'A linked purchase order may only advance through its receiving lifecycle'
+          USING ERRCODE = '55000';
+      END IF;
+      excluded_fields := array_append(excluded_fields, 'status');
     END IF;
-    excluded_fields := array_append(excluded_fields, 'status');
   END IF;
 
   IF TG_TABLE_NAME = 'warehouse_transfers' THEN
