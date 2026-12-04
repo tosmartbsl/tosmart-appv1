@@ -175,7 +175,7 @@ export default function PhaseTwoWorkspace() {
 
     await Promise.all([
       mutateCache((key) => typeof key === 'string' && key.startsWith('/api/pos'), undefined, { revalidate: true }),
-      mutateCache((key) => typeof key === 'string' && key.startsWith('/api/catalog'), undefined, { revalidate: true }),
+      mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/catalog') || key.startsWith('/api/inventory') || key.startsWith('/api/orders')), undefined, { revalidate: true }),
     ])
     tell('Transaksi dihapus permanen. Stok dan laporan sudah diperbarui.')
   }
