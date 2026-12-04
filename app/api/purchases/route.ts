@@ -186,16 +186,14 @@ export async function DELETE(request: Request): Promise<Response> {
         where: { id: input.purchaseId, storeId: actor.storeId },
         select: {
           id: true, poNo: true, status: true,
-          items: { select: { id: true, productId: true } },
+          items: { select: { id: true } },
           receipts: {
             select: {
-              id: true,
-              items: {
-                select: {
-                  id: true, quantityBaseUnit: true, unitCostBaseActual: true,
-                  purchaseOrderItem: { select: { productId: true } },
-                },
-              },
+              id: true, warehouseId: true,
+              items: { select: {
+                id: true, quantityBaseUnit: true, unitCostBaseActual: true,
+                purchaseOrderItem: { select: { productId: true } },
+              } },
             },
           },
         },
@@ -205,8 +203,9 @@ export async function DELETE(request: Request): Promise<Response> {
         throw new ApiError(409, 'PURCHASE_NOT_DELETABLE', 'Status pesanan ini tidak dapat dihapus.')
       }
 
-      const receiptItems = order.receipts.flatMap(receipt => receipt.items)
-      const reversals = new Map<string, { productId: string; quantity: number; value: number }>()
+      const receiptItems = order.receipts.flatMap(receipt => receipt.items.map(item => ({ ...item, warehouseId: receipt.warehouseId })))
+      const reversals = new Map<string, { productId: string; warehouseId: string; quantity: number; value: number }>()
+      const productTotals = new Map<string, { quantity: number; value: number }>()
       for (const item of receiptItems) {
         if (!item.purchaseOrderItem?.productId) {
           throw new ApiError(409, 'PURCHASE_RECEIPT_LINK_MISSING', 'Penerimaan tidak lagi terhubung ke detail PO sehingga tidak dapat dihapus dengan aman.')
@@ -214,33 +213,39 @@ export async function DELETE(request: Request): Promise<Response> {
         const productId = item.purchaseOrderItem.productId
         const quantity = Number(item.quantityBaseUnit)
         const value = quantity * Number(item.unitCostBaseActual)
-        const current = reversals.get(productId) ?? { productId, quantity: 0, value: 0 }
+        const key = `${item.warehouseId}:${productId}`
+        const current = reversals.get(key) ?? { productId, warehouseId: item.warehouseId, quantity: 0, value: 0 }
         current.quantity += quantity
         current.value += value
-        reversals.set(productId, current)
+        reversals.set(key, current)
+        const total = productTotals.get(productId) ?? { quantity: 0, value: 0 }
+        total.quantity += quantity
+        total.value += value
+        productTotals.set(productId, total)
       }
 
       const nextHpp = new Map<string, number>()
-      for (const reversal of reversals.values()) {
-        const product = await tx.product.findFirst({
-          where: { id: reversal.productId, storeId: actor.storeId },
-          select: { hpp: true },
-        })
+      for (const [productId, reversal] of productTotals) {
+        const product = await tx.product.findFirst({ where: { id: productId, storeId: actor.storeId }, select: { hpp: true } })
         if (!product) throw new ApiError(409, 'PURCHASE_PRODUCT_NOT_FOUND', 'Produk penerimaan tidak tersedia untuk pembalikan HPP.')
-        const balances = await tx.stockBalance.aggregate({
-          where: { storeId: actor.storeId, productId: reversal.productId },
-          _sum: { quantity: true },
-        })
+        const balances = await tx.stockBalance.aggregate({ where: { storeId: actor.storeId, productId }, _sum: { quantity: true } })
         const currentStock = Number(balances._sum.quantity ?? 0)
-        if (currentStock + 0.000001 < reversal.quantity) {
-          throw new ApiError(409, 'PURCHASE_RECEIPT_STOCK_CONSUMED', 'PO tidak dapat dihapus karena sebagian stok dari penerimaan sudah terpakai.')
-        }
         const remainingStock = currentStock - reversal.quantity
         const remainingValue = currentStock * Number(product.hpp) - reversal.value
         if (remainingStock < -0.000001 || remainingValue < -0.005) {
-          throw new ApiError(409, 'PURCHASE_HPP_REVERSAL_UNSAFE', 'PO tidak dapat dihapus karena pembalikan HPP menghasilkan nilai persediaan yang tidak valid.')
+          throw new ApiError(409, 'PURCHASE_HPP_REVERSAL_UNSAFE', 'PO tidak dapat dihapus karena stok telah terpakai atau pembalikan HPP menghasilkan nilai persediaan yang tidak valid.')
         }
-        nextHpp.set(reversal.productId, remainingStock <= 0.000001 ? 0 : Math.round((remainingValue / remainingStock) * 1_000_000) / 1_000_000)
+        nextHpp.set(productId, remainingStock <= 0.000001 ? 0 : Math.round((remainingValue / remainingStock) * 1_000_000) / 1_000_000)
+      }
+
+      for (const reversal of reversals.values()) {
+        const balance = await tx.stockBalance.findUnique({
+          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: reversal.warehouseId } },
+          select: { quantity: true },
+        })
+        if (Number(balance?.quantity ?? 0) + 0.000001 < reversal.quantity) {
+          throw new ApiError(409, 'PURCHASE_RECEIPT_STOCK_CONSUMED', 'PO tidak dapat dihapus karena sebagian stok penerimaan di gudang asal sudah terpakai.')
+        }
       }
 
       const receiptItemIds = receiptItems.map(item => item.id)
@@ -255,40 +260,20 @@ export async function DELETE(request: Request): Promise<Response> {
       }
 
       for (const reversal of reversals.values()) {
-        const balances = await tx.stockBalance.findMany({
-          where: { storeId: actor.storeId, productId: reversal.productId },
-          select: { warehouseId: true, quantity: true },
+        await tx.stockBalance.update({
+          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: reversal.warehouseId } },
+          data: { quantity: { decrement: reversal.quantity } },
         })
-        let remaining = reversal.quantity
-        for (const balance of balances) {
-          if (remaining <= 0.000001) break
-          const available = Number(balance.quantity)
-          const decrement = Math.min(available, remaining)
-          if (decrement <= 0) continue
-          await tx.stockBalance.update({
-            where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: balance.warehouseId } },
-            data: { quantity: { decrement } },
-          })
-          remaining -= decrement
-        }
-        if (remaining > 0.000001) {
-          throw new ApiError(409, 'PURCHASE_RECEIPT_STOCK_CONSUMED', 'Stok penerimaan tidak dapat ditarik kembali secara utuh.')
-        }
       }
-
       const ledgerIds = receiptSources.map(source => source.ledgerId)
       if (ledgerIds.length) {
         await tx.ledgerReceiptSource.deleteMany({ where: { storeId: actor.storeId, ledgerId: { in: ledgerIds } } })
         await tx.stockLedger.deleteMany({ where: { storeId: actor.storeId, id: { in: ledgerIds } } })
       }
-      if (receiptItemIds.length) {
-        await tx.goodsReceiptItem.deleteMany({ where: { storeId: actor.storeId, id: { in: receiptItemIds } } })
-      }
+      if (receiptItemIds.length) await tx.goodsReceiptItem.deleteMany({ where: { storeId: actor.storeId, id: { in: receiptItemIds } } })
       const receiptIds = order.receipts.map(receipt => receipt.id)
       if (receiptIds.length) await tx.goodsReceipt.deleteMany({ where: { storeId: actor.storeId, id: { in: receiptIds } } })
-      for (const [productId, hpp] of nextHpp) {
-        await tx.product.update({ where: { id: productId }, data: { hpp } })
-      }
+      for (const [productId, hpp] of nextHpp) await tx.product.update({ where: { id: productId }, data: { hpp } })
       const itemIds = order.items.map(item => item.id)
       if (itemIds.length) await tx.purchaseOrderItem.deleteMany({ where: { storeId: actor.storeId, id: { in: itemIds } } })
       await tx.purchaseOrder.delete({ where: { id: order.id } })
