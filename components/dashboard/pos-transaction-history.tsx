@@ -232,7 +232,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
           >
             <h3 id="pos-cancel-title">Hapus transaksi secara permanen?</h3>
             <p id="pos-cancel-description">
-              {cancelTarget.invoice} beserta seluruh rincian transaksinya akan dihapus permanen. Stok tunai akan dipulihkan; transaksi non-tunai yang belum direfund akan ditolak.
+              {cancelTarget.invoice} beserta seluruh rincian transaksinya akan dihapus permanen. Stok akan dipulihkan untuk pembayaran tunai; transaksi non-tunai yang belum direfund akan ditolak.
             </p>
             {cancelError && <p className={styles.cancelError} role="alert">{cancelError}</p>}
             <div className={styles.cancelActions}>
