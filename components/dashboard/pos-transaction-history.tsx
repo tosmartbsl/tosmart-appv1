@@ -146,7 +146,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                   <div className={styles.details} id={detailsId} data-testid={`pos-history-details-${sale.invoice}`}>
                     <dl className={styles.metadata}>
                       <div><dt>Status</dt><dd>{sale.status || 'Selesai'}</dd></div>
-                      {sale.cancellationReason && <div><dt>Konfirmasi penghapusan</dt><dd>{sale.cancellationReason}</dd></div>}
+                      {sale.cancellationReason && <div><dt>Alasan pembatalan</dt><dd>{sale.cancellationReason}</dd></div>}
                       <div><dt>Kasir</dt><dd>{sale.cashier || 'Kasir Tosmart'}</dd></div>
                       {sale.customerPhone && <div><dt>WhatsApp</dt><dd>{sale.customerPhone}</dd></div>}
                       {sale.payment === 'Tunai' && (
@@ -171,13 +171,13 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                       <div className={styles.itemSubtotal}><span>Subtotal item</span><strong>{currency(itemSubtotal)}</strong></div>
                       <div className={styles.grandTotal}><span>Total transaksi</span><strong>{currency(sale.total)}</strong></div>
                       {sale.cancelled ? (
-                        <p className={styles.cancelNotice}>Transaksi ini dihapus dan tidak masuk ke omzet laporan.</p>
+                        <p className={styles.cancelNotice}>Transaksi ini dibatalkan dan tidak masuk ke omzet laporan.</p>
                       ) : canCancel && onCancel ? (
                         <button
                           type="button"
                           className={styles.cancelButton}
                           data-testid={`pos-cancel-${sale.invoice}`}
-                          onClick={() => { setCancelTarget(sale); setCancelReason('Kesalahan input produk'); setCancelError('') }}
+                          onClick={() => { setCancelTarget(sale); setCancelError('') }}
                         >
                           Hapus transaksi permanen
                         </button>
