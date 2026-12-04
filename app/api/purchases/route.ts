@@ -5,7 +5,7 @@ import { apiSuccess, handleApiRequest } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
 import { assertSameOrigin } from '@/lib/auth/request'
 import { PERMISSIONS } from '@/lib/auth/permission-codes'
-import { requirePermission } from '@/lib/auth/permissions'
+import { requirePermission, requireSuperAdmin } from '@/lib/auth/permissions'
 import { getPrismaClient } from '@/lib/db/prisma'
 import { calculateMovingAverageHpp, isValidInventoryQuantity, toStockQuantity } from '@/lib/inventory-cost'
 
@@ -173,6 +173,214 @@ export async function POST(request: Request): Promise<Response> {
       return tx.purchaseOrder.findUniqueOrThrow({ where: { id: order.id }, select: purchaseSelect })
     }, { isolationLevel: 'Serializable' })
     return apiSuccess({ purchase: purchaseView(created) }, 201)
+  })
+}
+
+export async function DELETE(request: Request): Promise<Response> {
+  return handleApiRequest(async () => {
+    assertSameOrigin(request)
+    const actor = await requireSuperAdmin()
+    const input = await parseJsonBody(request, z.object({ purchaseId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }))
+    const result = await getPrismaClient().$transaction(async tx => {
+      const order = await tx.purchaseOrder.findFirst({
+        where: { id: input.purchaseId, storeId: actor.storeId },
+        select: {
+          id: true,
+          poNo: true,
+          status: true,
+          orderedAt: true,
+          note: true,
+          total: true,
+          supplier: { select: { name: true } },
+          items: { select: {
+            id: true,
+            productId: true,
+            quantityOrdered: true,
+            quantityReceived: true,
+            purchaseUnitNameSnapshot: true,
+            baseUnitNameSnapshot: true,
+            conversionFactor: true,
+            unitPricePurchase: true,
+            lineTotal: true,
+          } },
+        },
+      })
+      if (!order) throw new ApiError(404, 'PURCHASE_NOT_FOUND', 'Pesanan pembelian tidak ditemukan.')
+      if (!['DRAFT', 'PENDING', 'APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'].includes(order.status)) {
+        throw new ApiError(409, 'PURCHASE_NOT_DELETABLE', 'Status pesanan ini tidak dapat dihapus.')
+      }
+
+      const itemIds = order.items.map(item => item.id)
+      const preservedReceipts = await tx.goodsReceipt.count({ where: { storeId: actor.storeId, purchaseOrderId: order.id } })
+      const receiptItems = await tx.goodsReceiptItem.findMany({
+        where: { storeId: actor.storeId, goodsReceipt: { purchaseOrderId: order.id }, purchaseOrderItemId: { in: itemIds } },
+        select: {
+          quantityBaseUnit: true,
+          unitCostBaseActual: true,
+          purchaseOrderItem: { select: { productId: true } },
+          goodsReceipt: { select: { warehouseId: true } },
+        },
+      })
+      const reversals = new Map<string, { productId: string; warehouseId: string; quantity: number; value: number }>()
+      for (const receiptItem of receiptItems) {
+        if (!receiptItem.purchaseOrderItem) {
+          throw new ApiError(409, 'PURCHASE_RECEIPT_LINK_MISSING', 'Penerimaan tidak lagi terhubung ke detail PO dan tidak dapat dibalik dengan aman.')
+        }
+        const productId = receiptItem.purchaseOrderItem.productId
+        const warehouseId = receiptItem.goodsReceipt.warehouseId
+        const quantity = Number(receiptItem.quantityBaseUnit)
+        const value = quantity * Number(receiptItem.unitCostBaseActual)
+        const key = `${warehouseId}:${productId}`
+        const reversal = reversals.get(key) ?? { productId, warehouseId, quantity: 0, value: 0 }
+        reversal.quantity += quantity
+        reversal.value += value
+        reversals.set(key, reversal)
+      }
+
+      const productTotals = new Map<string, { quantity: number; value: number; currentStock: number; currentHpp: number }>()
+      for (const reversal of reversals.values()) {
+        const balance = await tx.stockBalance.findUnique({
+          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: reversal.warehouseId } },
+          select: { quantity: true },
+        })
+        const currentWarehouseStock = Number(balance?.quantity ?? 0)
+        if (currentWarehouseStock + 0.000001 < reversal.quantity) {
+          throw new ApiError(409, 'PURCHASE_RECEIPT_STOCK_CONSUMED', 'PO belum dapat dihapus: sebagian stok dari penerimaan sudah terpakai. Selesaikan retur atau koreksi persediaan terlebih dahulu.')
+        }
+        const product = await tx.product.findFirst({ where: { id: reversal.productId, storeId: actor.storeId }, select: { hpp: true } })
+        if (!product) throw new ApiError(409, 'PURCHASE_PRODUCT_NOT_FOUND', 'Produk penerimaan tidak lagi tersedia untuk pembalikan HPP.')
+        const balances = await tx.stockBalance.aggregate({ where: { storeId: actor.storeId, productId: reversal.productId }, _sum: { quantity: true } })
+        const total = productTotals.get(reversal.productId) ?? {
+          quantity: 0,
+          value: 0,
+          currentStock: Number(balances._sum.quantity ?? 0),
+          currentHpp: Number(product.hpp),
+        }
+        total.quantity += reversal.quantity
+        total.value += reversal.value
+        productTotals.set(reversal.productId, total)
+      }
+
+      const nextHppByProduct = new Map<string, number>()
+      for (const [productId, total] of productTotals) {
+        const remainingStock = total.currentStock - total.quantity
+        const remainingValue = total.currentStock * total.currentHpp - total.value
+        if (remainingStock < -0.000001 || remainingValue < -0.005) {
+          throw new ApiError(409, 'PURCHASE_HPP_REVERSAL_UNSAFE', 'PO belum dapat dihapus karena pembalikan biaya penerimaan akan menghasilkan nilai persediaan yang tidak valid.')
+        }
+        nextHppByProduct.set(productId, remainingStock <= 0.000001 ? 0 : Math.round((remainingValue / remainingStock) * 1_000_000) / 1_000_000)
+      }
+
+      const adjustmentNos: string[] = []
+      for (const reversal of reversals.values()) {
+        const currentBalance = await tx.stockBalance.findUnique({
+          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: reversal.warehouseId } },
+          select: { quantity: true },
+        })
+        const currentQuantity = Number(currentBalance?.quantity ?? 0)
+        const nextQuantity = currentQuantity - reversal.quantity
+        const now = new Date()
+        const adjustmentNo = `ADJ-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${randomUUID().slice(0, 8).toUpperCase()}`
+        const adjustment = await tx.inventoryAdjustment.create({
+          data: {
+            storeId: actor.storeId,
+            adjustmentNo,
+            warehouseId: reversal.warehouseId,
+            status: 'POSTED',
+            reason: 'Pembalikan penerimaan PO',
+            note: `Pembalikan penerimaan ${order.poNo}: ${input.reason}`,
+            createdByUserId: actor.id,
+            postedAt: now,
+            idempotencyKey: `PURCHASE-DELETE-${order.id}-${reversal.warehouseId}-${reversal.productId}`,
+          },
+          select: { id: true, adjustmentNo: true },
+        })
+        adjustmentNos.push(adjustment.adjustmentNo)
+        const adjustmentItem = await tx.inventoryAdjustmentItem.create({
+          data: {
+            storeId: actor.storeId,
+            adjustmentId: adjustment.id,
+            productId: reversal.productId,
+            systemQuantity: currentQuantity,
+            countedQuantity: nextQuantity,
+            quantityDelta: -reversal.quantity,
+            hppSnapshot: productTotals.get(reversal.productId)!.currentHpp,
+            note: `Jurnal pembalik PO ${order.poNo}`,
+          },
+          select: { id: true },
+        })
+        const ledger = await tx.stockLedger.create({
+          data: {
+            storeId: actor.storeId,
+            productId: reversal.productId,
+            warehouseId: reversal.warehouseId,
+            quantityDelta: -reversal.quantity,
+            movementType: 'ADJUSTMENT',
+            unitCostSnapshot: reversal.quantity ? reversal.value / reversal.quantity : 0,
+            reason: `Pembalikan penerimaan PO ${order.poNo}`,
+            createdByUserId: actor.id,
+          },
+          select: { id: true },
+        })
+        await tx.ledgerAdjustmentSource.create({
+          data: { storeId: actor.storeId, ledgerId: ledger.id, inventoryAdjustmentItemId: adjustmentItem.id, productId: reversal.productId },
+        })
+        await tx.stockBalance.update({
+          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: reversal.productId, warehouseId: reversal.warehouseId } },
+          data: { quantity: { decrement: reversal.quantity } },
+        })
+      }
+      for (const [productId, hpp] of nextHppByProduct) {
+        await tx.product.update({ where: { id: productId }, data: { hpp } })
+      }
+
+      if (itemIds.length) {
+        await tx.goodsReceiptItem.updateMany({
+          where: { storeId: actor.storeId, purchaseOrderItemId: { in: itemIds } },
+          data: { purchaseOrderItemId: null },
+        })
+      }
+      await tx.goodsReceipt.updateMany({
+        where: { storeId: actor.storeId, purchaseOrderId: order.id },
+        data: { purchaseOrderId: null },
+      })
+
+      await tx.auditLog.create({
+        data: {
+          storeId: actor.storeId,
+          actorUserId: actor.id,
+          action: 'PURCHASE_ORDER_PERMANENTLY_DELETED',
+          entityType: 'PURCHASE_ORDER',
+          entityId: order.poNo,
+          beforeData: {
+            poNo: order.poNo,
+            status: order.status,
+            orderedAt: order.orderedAt.toISOString(),
+            supplier: order.supplier.name,
+            note: order.note,
+            total: Number(order.total),
+            items: order.items.map(item => ({
+              id: item.id,
+              productId: item.productId,
+              quantityOrdered: Number(item.quantityOrdered),
+              quantityReceived: Number(item.quantityReceived),
+              purchaseUnit: item.purchaseUnitNameSnapshot,
+              stockUnit: item.baseUnitNameSnapshot,
+              conversionFactor: Number(item.conversionFactor),
+              unitPrice: Number(item.unitPricePurchase),
+              lineTotal: Number(item.lineTotal),
+            })),
+          },
+          afterData: { deleted: true, reason: input.reason, preservedReceiptCount: preservedReceipts, stockLedgerReversed: adjustmentNos.length > 0, stockAdjustmentNos: adjustmentNos },
+        },
+      })
+      if (itemIds.length) {
+        await tx.purchaseOrderItem.deleteMany({ where: { storeId: actor.storeId, id: { in: itemIds } } })
+      }
+      await tx.purchaseOrder.delete({ where: { id: order.id } })
+      return { poNo: order.poNo, preservedReceipts }
+    }, { isolationLevel: 'Serializable' })
+    return apiSuccess({ purchase: result.poNo, status: 'DELETED', preservedReceiptCount: result.preservedReceipts })
   })
 }
 
