@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import useSWR, { useSWRConfig } from 'swr'
+import useSWR from 'swr'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Activity, ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, CircleDollarSign, ClipboardList, Download, FileText, Package, Plus, Search, ShieldAlert, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
@@ -41,7 +41,6 @@ const links = [{ href: '/inventory', label: 'Produk & inventori', icon: Package 
 export default function PhaseThreeWorkspace() {
   const pathname = usePathname()
   const { user } = useAuthSession()
-  const { mutate: mutateCache } = useSWRConfig()
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [purchaseLines, setPurchaseLines] = useState<PurchaseLineDraft[]>([])
@@ -155,16 +154,15 @@ export default function PhaseThreeWorkspace() {
   const cancelPurchase = async (purchase: Purchase) => {
     const hasReceivedItems = purchase.items.some(item => item.received > 0)
     const confirmation = hasReceivedItems
-      ? `Hapus permanen PO ${purchase.id} beserta detail dan penerimaannya? Penghapusan hanya berhasil jika seluruh stok penerimaan masih tersedia dan HPP dapat dikoreksi dengan aman.`
-      : `Hapus permanen PO ${purchase.id} beserta seluruh detailnya?`
+      ? `Hapus permanen PO ${purchase.id}? Jurnal pembalik stok dan HPP akan dibuat. Catatan penerimaan dan jurnal asli tetap disimpan; penghapusan ditolak bila stok terkait sudah terpakai.`
+      : `Hapus permanen PO ${purchase.id}? Ringkasan PO tetap disimpan di audit.`
     if (!canCancelPurchases || !window.confirm(confirmation)) return
     try {
-      await sendJson('/api/purchases', 'DELETE', { purchaseId: purchase.purchaseId, reason: 'Penghapusan permanen oleh Super Admin' })
-      await Promise.all([
-        mutatePurchases(),
-        mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/purchases') || key.startsWith('/api/catalog') || key.startsWith('/api/inventory')), undefined, { revalidate: true }),
-      ])
-      tell(`PO ${purchase.id}, detail, dan data penerimaan terkait berhasil dihapus permanen.`)
+      await sendJson('/api/purchases', 'DELETE', { purchaseId: purchase.purchaseId, reason: 'Penghapusan permanen oleh Super Admin melalui riwayat pembelian' })
+      await mutatePurchases()
+      tell(hasReceivedItems
+        ? `PO ${purchase.id} dihapus. Jurnal pembalik dibuat; catatan penerimaan dan jurnal asli tetap tersimpan.`
+        : `PO ${purchase.id} dihapus. Ringkasan tetap tersimpan untuk audit.`)
     } catch (error) {
       tell(error instanceof Error ? error.message : 'PO pembelian gagal dihapus.')
     }

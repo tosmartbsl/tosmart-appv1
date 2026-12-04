@@ -9,7 +9,7 @@ const globalForPrisma = globalThis as typeof globalThis & {
 
 function createPrismaClient(): PrismaClient {
   const connectionString = getRuntimeDatabaseUrl()
-  const adapter = new PrismaPg({ connectionString, max: 1 })
+  const adapter = new PrismaPg({ connectionString, max: 5 })
   return new PrismaClient({ adapter })
 }
 
