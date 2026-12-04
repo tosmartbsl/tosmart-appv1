@@ -13,7 +13,7 @@ type PosTransactionHistoryProps = {
   sales: Sale[]
   products: Product[]
   canCancel?: boolean
-  onCancel?: (invoice: string, reason: string) => Promise<void>
+  onCancel?: (invoice: string) => Promise<void>
 }
 
 const currency = (value: number) => `Rp ${Math.round(value).toLocaleString('id-ID')}`
@@ -45,7 +45,6 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
   const [query, setQuery] = useState('')
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Sale | null>(null)
-  const [cancelReason, setCancelReason] = useState('Kesalahan input produk')
   const [cancelPending, setCancelPending] = useState(false)
   const [cancelError, setCancelError] = useState('')
 
@@ -178,9 +177,9 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                           type="button"
                           className={styles.cancelButton}
                           data-testid={`pos-cancel-${sale.invoice}`}
-                          onClick={() => { setCancelTarget(sale); setCancelReason('Kesalahan input produk'); setCancelError('') }}
+                          onClick={() => { setCancelTarget(sale); setCancelError('') }}
                         >
-                          Batalkan transaksi
+                          Hapus transaksi permanen
                         </button>
                       ) : null}
                     </div>
@@ -216,19 +215,13 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
             onSubmit={async event => {
               event.preventDefault()
               if (cancelPending || !cancelTarget) return
-              const reason = cancelReason.trim()
-              if (reason.length < 3) {
-                setCancelError('Masukkan alasan pembatalan minimal 3 karakter.')
-                return
-              }
               setCancelPending(true)
               setCancelError('')
               try {
-                await onCancel(cancelTarget.invoice, reason)
+                await onCancel(cancelTarget.invoice)
                 setCancelTarget(null)
-                setCancelReason('Kesalahan input produk')
               } catch (error) {
-                setCancelError(error instanceof Error ? error.message : 'Transaksi gagal dibatalkan.')
+                setCancelError(error instanceof Error ? error.message : 'Transaksi gagal dihapus.')
               } finally {
                 setCancelPending(false)
               }
@@ -237,25 +230,15 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
               if (event.key === 'Escape' && !cancelPending) setCancelTarget(null)
             }}
           >
-            <h3 id="pos-cancel-title">Batalkan transaksi?</h3>
+            <h3 id="pos-cancel-title">Hapus transaksi secara permanen?</h3>
             <p id="pos-cancel-description">
-              {cancelTarget.invoice} akan dikeluarkan dari laporan dan stok barang akan dipulihkan. Pembayaran melalui kartu/QRIS tidak otomatis dikembalikan.
+              {cancelTarget.invoice} beserta seluruh rincian transaksinya akan dihapus permanen. Stok akan dipulihkan untuk pembayaran tunai; transaksi non-tunai yang belum direfund akan ditolak.
             </p>
-            <label htmlFor="pos-cancel-reason">Alasan pembatalan</label>
-            <textarea
-              id="pos-cancel-reason"
-              required
-              minLength={3}
-              maxLength={500}
-              value={cancelReason}
-              onChange={event => setCancelReason(event.target.value)}
-              autoFocus
-            />
             {cancelError && <p className={styles.cancelError} role="alert">{cancelError}</p>}
             <div className={styles.cancelActions}>
               <button type="button" disabled={cancelPending} onClick={() => setCancelTarget(null)}>Kembali</button>
-              <button type="submit" disabled={cancelPending || cancelReason.trim().length < 3}>
-                {cancelPending ? 'Membatalkan…' : 'Konfirmasi pembatalan'}
+              <button type="submit" disabled={cancelPending}>
+                {cancelPending ? 'Menghapus…' : 'Hapus permanen'}
               </button>
             </div>
           </form>
