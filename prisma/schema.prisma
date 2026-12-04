@@ -96,7 +96,6 @@ model Store {
   warehouseTransfers      WarehouseTransfer[]
   customers               Customer[]
   sales                   Sale[]
-  saleCancellations       SaleCancellation[]
   payments                Payment[]
   paymentRefunds          PaymentRefund[]
   returns                 Return[]
@@ -173,7 +172,6 @@ model User {
   receiptsReceived       GoodsReceipt[]        @relation("ReceiptReceiver")
   returnsProcessed       Return[]              @relation("ReturnProcessor")
   refundsProcessed       PaymentRefund[]       @relation("RefundProcessor")
-  saleCancellations      SaleCancellation[]    @relation("SaleCancellationActor")
 
   @@unique([storeId, id])
   @@unique([storeId, email])
@@ -439,8 +437,7 @@ model InventoryAdjustment {
   store     Store                     @relation(fields: [storeId], references: [id], onDelete: Restrict)
   warehouse Warehouse                 @relation(fields: [storeId, warehouseId], references: [storeId, id], onDelete: Restrict)
   createdBy User                      @relation("AdjustmentCreator", fields: [storeId, createdByUserId], references: [storeId, id], onDelete: Restrict)
-  items            InventoryAdjustmentItem[]
-  saleCancellation SaleCancellation?
+  items     InventoryAdjustmentItem[]
 
   @@unique([storeId, id])
   @@unique([storeId, adjustmentNo])
@@ -575,7 +572,6 @@ model Sale {
   payments    Payment[]
   returns     Return[]
   refunds     PaymentRefund[]
-  cancellation SaleCancellation?
 
   @@unique([storeId, id])
   @@unique([storeId, invoiceNo])
@@ -585,27 +581,6 @@ model Sale {
   @@index([storeId, customerId, soldAt])
   @@index([storeId, orderType, fulfillmentStatus])
   @@map("sales")
-}
-
-model SaleCancellation {
-  id                    String   @id @default(uuid()) @db.Uuid
-  storeId               String   @map("store_id") @db.Uuid
-  saleId                String   @map("sale_id") @db.Uuid
-  inventoryAdjustmentId String   @map("inventory_adjustment_id") @db.Uuid
-  reason                String   @db.Text
-  cancelledByUserId     String   @map("cancelled_by_user_id") @db.Uuid
-  cancelledAt           DateTime @default(now()) @map("cancelled_at") @db.Timestamptz(6)
-
-  store                Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  sale                 Sale               @relation(fields: [storeId, saleId], references: [storeId, id], onDelete: Restrict)
-  inventoryAdjustment InventoryAdjustment @relation(fields: [storeId, inventoryAdjustmentId], references: [storeId, id], onDelete: Restrict)
-  cancelledBy          User               @relation("SaleCancellationActor", fields: [storeId, cancelledByUserId], references: [storeId, id], onDelete: Restrict)
-
-  @@unique([storeId, id])
-  @@unique([storeId, saleId])
-  @@unique([storeId, inventoryAdjustmentId])
-  @@index([storeId, cancelledAt])
-  @@map("sale_cancellations")
 }
 
 model SaleItem {
@@ -867,7 +842,7 @@ model GoodsReceipt {
   id               String   @id @default(uuid()) @db.Uuid
   storeId          String   @map("store_id") @db.Uuid
   receiptNo        String   @map("receipt_no") @db.VarChar(100)
-  purchaseOrderId  String?  @map("purchase_order_id") @db.Uuid
+  purchaseOrderId  String   @map("purchase_order_id") @db.Uuid
   warehouseId      String   @map("warehouse_id") @db.Uuid
   status           String   @db.VarChar(32)
   receivedByUserId String   @map("received_by_user_id") @db.Uuid
@@ -875,7 +850,7 @@ model GoodsReceipt {
   idempotencyKey   String?  @map("idempotency_key") @db.VarChar(160)
 
   store         Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  purchaseOrder PurchaseOrder?     @relation(fields: [storeId, purchaseOrderId], references: [storeId, id], onDelete: Restrict)
+  purchaseOrder PurchaseOrder      @relation(fields: [storeId, purchaseOrderId], references: [storeId, id], onDelete: Restrict)
   warehouse     Warehouse          @relation(fields: [storeId, warehouseId], references: [storeId, id], onDelete: Restrict)
   receivedBy    User               @relation("ReceiptReceiver", fields: [storeId, receivedByUserId], references: [storeId, id], onDelete: Restrict)
   items         GoodsReceiptItem[]
@@ -892,7 +867,7 @@ model GoodsReceiptItem {
   id                       String     @id @default(uuid()) @db.Uuid
   storeId                  String     @map("store_id") @db.Uuid
   goodsReceiptId           String     @map("goods_receipt_id") @db.Uuid
-  purchaseOrderItemId      String?    @map("purchase_order_item_id") @db.Uuid
+  purchaseOrderItemId      String     @map("purchase_order_item_id") @db.Uuid
   quantityPurchaseUnit     Decimal    @map("quantity_purchase_unit") @db.Decimal(18, 3)
   conversionFactorSnapshot Decimal    @map("conversion_factor_snapshot") @db.Decimal(18, 6)
   quantityBaseUnit         Decimal    @map("quantity_base_unit") @db.Decimal(18, 3)
@@ -902,7 +877,7 @@ model GoodsReceiptItem {
   costNote                 String?    @map("cost_note") @db.Text
 
   goodsReceipt      GoodsReceipt         @relation(fields: [storeId, goodsReceiptId], references: [storeId, id], onDelete: Restrict)
-  purchaseOrderItem PurchaseOrderItem?   @relation(fields: [storeId, purchaseOrderItemId], references: [storeId, id], onDelete: Restrict)
+  purchaseOrderItem PurchaseOrderItem    @relation(fields: [storeId, purchaseOrderItemId], references: [storeId, id], onDelete: Restrict)
   ledgerSource      LedgerReceiptSource?
 
   @@unique([storeId, id])
