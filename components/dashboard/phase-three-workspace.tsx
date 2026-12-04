@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Activity, ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, CircleDollarSign, ClipboardList, Download, FileText, Package, Plus, Search, ShieldAlert, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
@@ -41,6 +41,7 @@ const links = [{ href: '/inventory', label: 'Produk & inventori', icon: Package 
 export default function PhaseThreeWorkspace() {
   const pathname = usePathname()
   const { user } = useAuthSession()
+  const { mutate: mutateCache } = useSWRConfig()
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [purchaseLines, setPurchaseLines] = useState<PurchaseLineDraft[]>([])
@@ -159,7 +160,10 @@ export default function PhaseThreeWorkspace() {
     if (!canCancelPurchases || !window.confirm(confirmation)) return
     try {
       await sendJson('/api/purchases', 'DELETE', { purchaseId: purchase.purchaseId, reason: 'Penghapusan permanen oleh Super Admin' })
-      await mutatePurchases()
+      await Promise.all([
+        mutatePurchases(),
+        mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/purchases') || key.startsWith('/api/catalog') || key.startsWith('/api/inventory')), undefined, { revalidate: true }),
+      ])
       tell(`PO ${purchase.id}, detail, dan data penerimaan terkait berhasil dihapus permanen.`)
     } catch (error) {
       tell(error instanceof Error ? error.message : 'PO pembelian gagal dihapus.')
