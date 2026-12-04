@@ -72,7 +72,7 @@ export default function OrdersWorkspace() {
       if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Pesanan gagal dihapus.')
       await Promise.all([
         mutate(),
-        mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/pos') || key.startsWith('/api/catalog') || key.startsWith('/api/orders') || key.startsWith('/api/purchases')), undefined, { revalidate: true }),
+        mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/pos') || key.startsWith('/api/catalog') || key.startsWith('/api/orders') || key.startsWith('/api/purchases') || key.startsWith('/api/inventory')), undefined, { revalidate: true }),
       ])
       tell('Transaksi dihapus permanen dan data terkait diperbarui.')
     } catch (error) {
