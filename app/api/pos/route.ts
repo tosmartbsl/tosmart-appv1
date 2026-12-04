@@ -6,7 +6,7 @@ import { apiSuccess, handleApiRequest } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
 import { assertSameOrigin } from '@/lib/auth/request'
 import { PERMISSIONS } from '@/lib/auth/permission-codes'
-import { requirePermission, requireSuperAdmin } from '@/lib/auth/permissions'
+import { requirePermission } from '@/lib/auth/permissions'
 import { getPrismaClient } from '@/lib/db/prisma'
 
 const checkoutSchema = z.object({
@@ -17,17 +17,11 @@ const checkoutSchema = z.object({
   customerPhone: z.string().trim().max(40).optional().default(''),
 })
 
-const cancelSaleSchema = z.object({
-  invoice: z.string().trim().min(1).max(100),
-  reason: z.string().trim().min(3).max(500),
-})
-
 function asSaleView(sale: {
   invoiceNo: string
   soldAt: Date
   total: { toString(): string }
   saleStatus: string
-  cancellation: { reason: string } | null
   cashier: { name: string }
   customer: { name: string; phone: string | null } | null
   payments: { method: string; cashReceived: { toString(): string } | null; changeAmount: { toString(): string } }[]
@@ -41,9 +35,7 @@ function asSaleView(sale: {
     payment: payment?.method ?? 'Tunai',
     cashReceived: payment?.cashReceived == null ? undefined : Number(payment.cashReceived),
     change: payment ? Number(payment.changeAmount) : undefined,
-    status: sale.cancellation ? 'Dibatalkan' : sale.saleStatus === 'COMPLETED' ? 'Selesai' : sale.saleStatus,
-    cancelled: Boolean(sale.cancellation),
-    cancellationReason: sale.cancellation?.reason,
+    status: sale.saleStatus === 'COMPLETED' ? 'Selesai' : sale.saleStatus,
     customer: sale.customer?.name ?? 'Pelanggan umum',
     customerPhone: sale.customer?.phone ?? '',
     cashier: sale.cashier.name,
@@ -64,7 +56,6 @@ const saleSelect = {
   soldAt: true,
   total: true,
   saleStatus: true,
-  cancellation: { select: { reason: true } },
   cashier: { select: { name: true } },
   customer: { select: { name: true, phone: true } },
   payments: { select: { method: true, cashReceived: true, changeAmount: true }, take: 1 },
@@ -254,131 +245,5 @@ export async function POST(request: Request): Promise<Response> {
     })
 
     return apiSuccess({ sale: asSaleView(saved.sale), repeated: saved.repeated }, saved.repeated ? 200 : 201)
-  })
-}
-
-export async function PATCH(request: Request): Promise<Response> {
-  return handleApiRequest(async () => {
-    assertSameOrigin(request)
-    const actor = await requireSuperAdmin()
-    const input = await parseJsonBody(request, cancelSaleSchema)
-    const prisma = getPrismaClient()
-
-    const result = await prisma.$transaction(async tx => {
-      const sale = await tx.sale.findFirst({
-        where: { storeId: actor.storeId, invoiceNo: input.invoice, orderType: { in: ['POS', 'TOSCO'] } },
-        select: {
-          id: true,
-          invoiceNo: true,
-          saleStatus: true,
-          warehouseId: true,
-          total: true,
-          cancellation: { select: { id: true } },
-          returns: { select: { id: true } },
-          refunds: { select: { id: true } },
-          items: { select: { productId: true, quantity: true, hppSnapshot: true, returnedQuantity: true } },
-        },
-      })
-      if (!sale) throw new ApiError(404, 'SALE_NOT_FOUND', 'Transaksi tidak ditemukan.')
-      if (sale.cancellation) return { invoice: sale.invoiceNo, repeated: true }
-      if (sale.saleStatus !== 'COMPLETED') throw new ApiError(409, 'SALE_NOT_CANCELLABLE', 'Hanya transaksi selesai yang dapat dibatalkan.')
-      if (sale.returns.length || sale.refunds.length || sale.items.some(item => Number(item.returnedQuantity) > 0)) {
-        throw new ApiError(409, 'SALE_HAS_RETURNS', 'Transaksi yang sudah memiliki retur atau refund tidak dapat dibatalkan dari riwayat POS.')
-      }
-      if (!sale.items.length) throw new ApiError(409, 'SALE_HAS_NO_ITEMS', 'Transaksi tidak memiliki rincian produk untuk dipulihkan.')
-
-      const productIds = sale.items.map(item => item.productId)
-      const balances = await tx.stockBalance.findMany({
-        where: { storeId: actor.storeId, warehouseId: sale.warehouseId, productId: { in: productIds } },
-        select: { productId: true, quantity: true },
-      })
-      const balanceByProduct = new Map(balances.map(balance => [balance.productId, Number(balance.quantity)]))
-      const now = new Date()
-      const adjustmentNo = `ADJ-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
-      const adjustment = await tx.inventoryAdjustment.create({
-        data: {
-          storeId: actor.storeId,
-          adjustmentNo,
-          warehouseId: sale.warehouseId,
-          status: 'POSTED',
-          reason: 'Pembatalan POS',
-          note: `Pembatalan ${sale.invoiceNo}: ${input.reason}`,
-          createdByUserId: actor.id,
-          postedAt: now,
-          idempotencyKey: `POS-CANCEL-${sale.id}`,
-        },
-        select: { id: true, adjustmentNo: true },
-      })
-      await tx.saleCancellation.create({
-        data: {
-          storeId: actor.storeId,
-          saleId: sale.id,
-          inventoryAdjustmentId: adjustment.id,
-          reason: input.reason,
-          cancelledByUserId: actor.id,
-          cancelledAt: now,
-        },
-      })
-
-      for (const item of sale.items) {
-        const quantity = Number(item.quantity)
-        const current = balanceByProduct.get(item.productId) ?? 0
-        const next = current + quantity
-        const adjustmentItem = await tx.inventoryAdjustmentItem.create({
-          data: {
-            storeId: actor.storeId,
-            adjustmentId: adjustment.id,
-            productId: item.productId,
-            systemQuantity: current,
-            countedQuantity: next,
-            quantityDelta: quantity,
-            hppSnapshot: item.hppSnapshot,
-            note: `Pemulihan stok transaksi ${sale.invoiceNo}`,
-          },
-          select: { id: true },
-        })
-        const ledger = await tx.stockLedger.create({
-          data: {
-            storeId: actor.storeId,
-            productId: item.productId,
-            warehouseId: sale.warehouseId,
-            quantityDelta: quantity,
-            movementType: 'ADJUSTMENT',
-            unitCostSnapshot: item.hppSnapshot,
-            reason: `Pembatalan transaksi ${sale.invoiceNo}: ${input.reason}`,
-            createdByUserId: actor.id,
-          },
-          select: { id: true },
-        })
-        await tx.ledgerAdjustmentSource.create({
-          data: { storeId: actor.storeId, ledgerId: ledger.id, inventoryAdjustmentItemId: adjustmentItem.id, productId: item.productId },
-        })
-        await tx.stockBalance.upsert({
-          where: { storeId_productId_warehouseId: { storeId: actor.storeId, productId: item.productId, warehouseId: sale.warehouseId } },
-          create: { storeId: actor.storeId, productId: item.productId, warehouseId: sale.warehouseId, quantity },
-          update: { quantity: { increment: quantity } },
-        })
-      }
-
-      await tx.payment.updateMany({
-        where: { storeId: actor.storeId, saleId: sale.id, paymentStatus: 'SUCCEEDED' },
-        data: { paymentStatus: 'CANCELLED' },
-      })
-      await tx.auditLog.create({
-        data: {
-          storeId: actor.storeId,
-          actorUserId: actor.id,
-          action: 'POS_SALE_CANCELLED',
-          entityType: 'SALE',
-          entityId: sale.invoiceNo,
-          beforeData: { status: sale.saleStatus, total: Number(sale.total) },
-          afterData: { status: 'CANCELLED', reason: input.reason, stockAdjustmentNo: adjustment.adjustmentNo },
-        },
-      })
-
-      return { invoice: sale.invoiceNo, repeated: false }
-    }, { isolationLevel: 'Serializable' })
-
-    return apiSuccess({ invoice: result.invoice, status: 'Dibatalkan', repeated: result.repeated })
   })
 }
