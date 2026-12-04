@@ -120,7 +120,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                     <small>No. transaksi</small>
                     <strong>{sale.invoice}</strong>
                     <span className={styles.saleType}>{saleType}</span>
-                    {sale.cancelled && <span className={styles.cancelledBadge}>Dibatalkan</span>}
+                    {sale.cancelled && <span className={styles.cancelledBadge}>Dihapus</span>}
                   </span>
                   <span className={styles.summaryCell}>
                     <small>Waktu</small>
@@ -147,7 +147,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                   <div className={styles.details} id={detailsId} data-testid={`pos-history-details-${sale.invoice}`}>
                     <dl className={styles.metadata}>
                       <div><dt>Status</dt><dd>{sale.status || 'Selesai'}</dd></div>
-                      {sale.cancellationReason && <div><dt>Alasan pembatalan</dt><dd>{sale.cancellationReason}</dd></div>}
+                      {sale.cancellationReason && <div><dt>Konfirmasi penghapusan</dt><dd>{sale.cancellationReason}</dd></div>}
                       <div><dt>Kasir</dt><dd>{sale.cashier || 'Kasir Tosmart'}</dd></div>
                       {sale.customerPhone && <div><dt>WhatsApp</dt><dd>{sale.customerPhone}</dd></div>}
                       {sale.payment === 'Tunai' && (
@@ -172,7 +172,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                       <div className={styles.itemSubtotal}><span>Subtotal item</span><strong>{currency(itemSubtotal)}</strong></div>
                       <div className={styles.grandTotal}><span>Total transaksi</span><strong>{currency(sale.total)}</strong></div>
                       {sale.cancelled ? (
-                        <p className={styles.cancelNotice}>Transaksi ini dibatalkan dan tidak masuk ke omzet laporan.</p>
+                        <p className={styles.cancelNotice}>Transaksi ini dihapus dan tidak masuk ke omzet laporan.</p>
                       ) : canCancel && onCancel ? (
                         <button
                           type="button"
@@ -180,7 +180,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                           data-testid={`pos-cancel-${sale.invoice}`}
                           onClick={() => { setCancelTarget(sale); setCancelReason('Kesalahan input produk'); setCancelError('') }}
                         >
-                          Batalkan transaksi
+                          Hapus transaksi permanen
                         </button>
                       ) : null}
                     </div>
@@ -218,7 +218,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
               if (cancelPending || !cancelTarget) return
               const reason = cancelReason.trim()
               if (reason.length < 3) {
-                setCancelError('Masukkan alasan pembatalan minimal 3 karakter.')
+                setCancelError('Masukkan konfirmasi minimal 3 karakter.')
                 return
               }
               setCancelPending(true)
@@ -228,7 +228,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                 setCancelTarget(null)
                 setCancelReason('Kesalahan input produk')
               } catch (error) {
-                setCancelError(error instanceof Error ? error.message : 'Transaksi gagal dibatalkan.')
+                setCancelError(error instanceof Error ? error.message : 'Transaksi gagal dihapus.')
               } finally {
                 setCancelPending(false)
               }
@@ -237,9 +237,9 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
               if (event.key === 'Escape' && !cancelPending) setCancelTarget(null)
             }}
           >
-            <h3 id="pos-cancel-title">Batalkan transaksi?</h3>
+            <h3 id="pos-cancel-title">Hapus transaksi secara permanen?</h3>
             <p id="pos-cancel-description">
-              {cancelTarget.invoice} akan dikeluarkan dari laporan dan stok barang akan dipulihkan. Pembayaran melalui kartu/QRIS tidak otomatis dikembalikan.
+              {cancelTarget.invoice} beserta seluruh rincian transaksinya akan dihapus permanen. Stok tunai akan dipulihkan; transaksi non-tunai yang belum direfund akan ditolak.
             </p>
             <label htmlFor="pos-cancel-reason">Alasan pembatalan</label>
             <textarea
@@ -255,7 +255,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
             <div className={styles.cancelActions}>
               <button type="button" disabled={cancelPending} onClick={() => setCancelTarget(null)}>Kembali</button>
               <button type="submit" disabled={cancelPending || cancelReason.trim().length < 3}>
-                {cancelPending ? 'Membatalkan…' : 'Konfirmasi pembatalan'}
+                {cancelPending ? 'Menghapus…' : 'Hapus permanen'}
               </button>
             </div>
           </form>
