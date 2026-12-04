@@ -75,6 +75,7 @@ type Sale = {
   total: number
   payment: string
   status?: string
+  cancelled?: boolean
   customer?: string
   cashier?: string
   items?: SaleItem[]
@@ -349,7 +350,7 @@ export default function DashboardOverview({ user }: { user: User }) {
   const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<DashboardSalesData, Error>(canViewSales ? `/api/pos?${transactionQuery}` : null, fetchDashboardData)
   const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchases ? `/api/purchases?${transactionQuery}` : null, fetchDashboardData)
   const { data: catalogData, error: catalogError, mutate: mutateCatalog } = useSWR<DashboardCatalogData, Error>(canViewProducts ? '/api/catalog?mode=products' : null, fetchDashboardData)
-  const sales = salesData?.sales ?? []
+  const sales = (salesData?.sales ?? []).filter((sale) => !sale.cancelled)
   const purchases = purchasesData?.purchases ?? []
   const products = catalogData?.products ?? []
   const storedCategories = catalogData?.categories ?? []

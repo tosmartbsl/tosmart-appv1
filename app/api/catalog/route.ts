@@ -137,7 +137,7 @@ export async function POST(request: Request): Promise<Response> {
         if (!unit) throw new ApiError(400, 'UNIT_NOT_FOUND', `Satuan kemasan ${item.name} belum terdaftar.`)
         return { unitId: unit.id, factorToBase: item.factor }
       }))
-      const duplicateSku = await tx.product.findFirst({ where: { storeId: actor.storeId, sku: { equals: input.sku, mode: 'insensitive' }, ...(input.id ? { id: { not: input.id } } : {}) }, select: { id: true } })
+      const duplicateSku = await tx.product.findFirst({ where: { storeId: actor.storeId, isActive: true, sku: { equals: input.sku, mode: 'insensitive' }, ...(input.id ? { id: { not: input.id } } : {}) }, select: { id: true } })
       if (duplicateSku) throw new ApiError(409, 'SKU_IN_USE', 'SKU sudah digunakan produk lain.')
 
       if (input.id) {
