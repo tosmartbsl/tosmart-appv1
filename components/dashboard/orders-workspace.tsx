@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import Link from 'next/link'
 import { Check, Coffee, Package, Search, Trash2 } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
@@ -33,6 +33,7 @@ function resolveCategory(item: SaleItem): string {
 
 export default function OrdersWorkspace() {
   const { user } = useAuthSession()
+  const { mutate: mutateCache } = useSWRConfig()
   const canSearchOrders = roleHasPermission(user.role, PERMISSIONS.ordersSearch)
   const canUpdateOrders = roleHasPermission(user.role, PERMISSIONS.ordersUpdate)
   const canCancelOrders = roleHasPermission(user.role, PERMISSIONS.posCancel)
@@ -63,14 +64,17 @@ export default function OrdersWorkspace() {
       tell(error instanceof Error ? error.message : 'Status pesanan gagal diperbarui.')
     }
   }
-  const cancelOrder = async (invoice: string) => {
-    if (!canCancelOrders || !window.confirm(`Batalkan transaksi ${invoice}? Stok akan dipulihkan dan pembayaran kartu/QRIS tidak otomatis dikembalikan.`)) return
+  const deleteOrder = async (invoice: string) => {
+    if (!canCancelOrders || !window.confirm(`Hapus permanen transaksi ${invoice}? Rincian transaksi akan dihapus dan stok tunai dipulihkan. Pembayaran non-tunai yang belum direfund akan ditolak.`)) return
     try {
-      const response = await fetch('/api/pos', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice, reason: 'Pembatalan oleh Super Admin melalui daftar pesanan' }) })
+      const response = await fetch('/api/pos', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice }) })
       const payload = await response.json()
-      if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Pesanan gagal dibatalkan.')
-      await mutate()
-      tell('Pesanan dibatalkan dan stok dipulihkan melalui jurnal penyesuaian.')
+      if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Pesanan gagal dihapus.')
+      await Promise.all([
+        mutate(),
+        mutateCache((key) => typeof key === 'string' && (key.startsWith('/api/pos') || key.startsWith('/api/catalog') || key.startsWith('/api/orders') || key.startsWith('/api/purchases')), undefined, { revalidate: true }),
+      ])
+      tell('Transaksi dihapus permanen dan data terkait diperbarui.')
     } catch (error) {
       tell(error instanceof Error ? error.message : 'Pesanan gagal dibatalkan.')
     }
@@ -128,7 +132,7 @@ export default function OrdersWorkspace() {
             <td><div className="order-items">{row.toscoItems.map(item => <span key={`tosco-${item.id}-${item.sku}`} className="coffee-badge" data-testid="order-coffee-badge"><Coffee size={12}/>{item.name} × {item.quantity}</span>)}{row.otherItems.map(item => <span key={`other-${item.id}-${item.sku}`} className="muted-item-tag"><Package size={11}/>{item.name} × {item.quantity}</span>)}</div></td>
             <td><b>{currency(row.sale.total)}</b></td>
             <td><b className="tosco-amount">{currency(row.toscoTotal)}</b><br/><small>{row.toscoQty} cup kopi</small></td>
-            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => void markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>{canCancelOrders && <td><button type="button" className="order-ready-button" data-testid={`orders-cancel-${row.sale.invoice}`} aria-label={`Batalkan transaksi ${row.sale.invoice}`} onClick={() => void cancelOrder(row.sale.invoice)}><Trash2 size={13}/>Batalkan</button></td>}
+            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => void markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>{canCancelOrders && <td><button type="button" className="order-ready-button" data-testid={`orders-cancel-${row.sale.invoice}`} aria-label={`Hapus permanen transaksi ${row.sale.invoice}`} onClick={() => void deleteOrder(row.sale.invoice)}><Trash2 size={13}/>Hapus permanen</button></td>}
           </tr>)}</tbody>
         </table></div>
         <div className="table-bottom">Menampilkan {visible.length} pesanan kategori Tosco <span>Item non-kopi tetap ditampilkan sebagai bagian transaksi</span></div>
