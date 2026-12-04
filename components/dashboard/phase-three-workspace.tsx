@@ -32,7 +32,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 async function sendJson<T>(url: string, method: 'POST' | 'PATCH' | 'DELETE', body: unknown, idempotencyKey?: string): Promise<T> {
   const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, body: JSON.stringify(body) })
   const payload = await response.json()
-  if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Perubahan gagal disimpan.')
+  if (!response.ok || !payload.ok) { const message = payload.error?.message || 'Perubahan gagal disimpan.'; const reference = payload.error?.requestId ? ` (ID laporan: ${payload.error.requestId})` : ''; throw new Error(`${message}${reference}`) }
   return payload.data as T
 }
 const labelMap: Record<string, string> = { '/inventory': 'Inventori', '/sales': 'Penjualan', '/purchases': 'Pembelian' }
