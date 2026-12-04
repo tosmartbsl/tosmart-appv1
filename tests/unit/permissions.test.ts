@@ -28,12 +28,6 @@ test('built-in role permissions match the requested access matrix', () => {
     PERMISSIONS.reportsView,
   ])
   assert.equal(roleHasPermission('Admin', PERMISSIONS.posSearch), true)
-  assert.equal(roleHasPermission('Super Admin', PERMISSIONS.posCancel), true)
-  assert.equal(roleHasPermission('Admin', PERMISSIONS.posCancel), false)
-  assert.equal(roleHasPermission('Manajer', PERMISSIONS.posCancel), false)
-  assert.equal(roleHasPermission('Kasir', PERMISSIONS.posCancel), false)
-  assert.equal(roleHasPermission('Super Admin', PERMISSIONS.purchasingCancel), true)
-  assert.equal(roleHasPermission('Admin', PERMISSIONS.purchasingCancel), false)
   assert.equal(roleHasPermission('Admin', PERMISSIONS.posCheckout), false)
   assert.equal(roleHasPermission('Kasir', PERMISSIONS.posCheckout), true)
   assert.equal(roleHasPermission('Kasir', PERMISSIONS.ordersUpdate), false)

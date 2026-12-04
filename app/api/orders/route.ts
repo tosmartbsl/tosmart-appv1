@@ -37,7 +37,7 @@ function toOrder(row: Awaited<ReturnType<typeof loadOrders>>[number]) {
 
 async function loadOrders(storeId: string) {
   return getPrismaClient().sale.findMany({
-    where: { storeId, orderType: { in: ['POS', 'TOSCO'] }, cancellation: null, items: { some: { categorySnapshot: TOSCO_CATEGORY } } },
+    where: { storeId, orderType: { in: ['POS', 'TOSCO'] }, items: { some: { categorySnapshot: TOSCO_CATEGORY } } },
     orderBy: { soldAt: 'desc' },
     take: 200,
     select: orderSelect,
@@ -58,7 +58,7 @@ export async function PATCH(request: Request): Promise<Response> {
     const actor = await requirePermission(PERMISSIONS.ordersUpdate)
     const input = await parseJsonBody(request, fulfillmentSchema)
     const order = await getPrismaClient().sale.findFirst({
-      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, invoiceNo: input.invoice, cancellation: null, items: { some: { categorySnapshot: TOSCO_CATEGORY } } },
+      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, invoiceNo: input.invoice, items: { some: { categorySnapshot: TOSCO_CATEGORY } } },
       select: { id: true, fulfillmentStatus: true },
     })
     if (!order) throw new ApiError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan.')
