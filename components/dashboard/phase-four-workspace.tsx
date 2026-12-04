@@ -11,7 +11,7 @@ type Customer = { id: string; name: string; email: string; phone: string; group:
 type Employee = { id: string; name: string; email: string; role: string; shift: string; active: boolean }
 type Expense = { id: string; title: string; category: string; amount: number; date: string; method: string }
 type SaleItem = { name?: string; sku?: string; quantity?: number; price?: number; category?: string }
-type Sale = { invoice: string; date: string; total: number; payment: string; customer?: string; cashier?: string; status?: string; cancelled?: boolean; items?: SaleItem[] }
+type Sale = { invoice: string; date: string; total: number; payment: string; customer?: string; cashier?: string; status?: string; items?: SaleItem[] }
 type ClassifiedSale = { sale: Sale; toscoTotal: number; nonToscoTotal: number; toscoQuantity: number; nonToscoQuantity: number; hasTosco: boolean; hasNonTosco: boolean }
 type Purchase = { id: string; supplier: string; date: string; total: number; status?: string }
 const customerSeed: Customer[] = [
@@ -139,7 +139,7 @@ export default function PhaseFourWorkspace() {
   const reportQuery = `from=${encodeURIComponent(reportWindow.from)}&to=${encodeURIComponent(reportWindow.to)}`
   const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<SalesResponse, Error>(isReportsPage || isFinancePage ? `/api/pos?${reportQuery}` : null, fetchReportData)
   const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<PurchasesResponse, Error>(isReportsPage ? `/api/purchases?${reportQuery}` : null, fetchReportData)
-  const sales = (salesData?.sales ?? []).filter(sale => !sale.cancelled)
+  const sales = salesData?.sales ?? []
   const purchases = purchasesData?.purchases ?? []
   const reportError = salesError || (isReportsPage ? purchasesError : undefined)
   const reportTruncated = Boolean(salesData?.truncated || purchasesData?.truncated)
