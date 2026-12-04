@@ -154,15 +154,13 @@ export default function PhaseThreeWorkspace() {
   const cancelPurchase = async (purchase: Purchase) => {
     const hasReceivedItems = purchase.items.some(item => item.received > 0)
     const confirmation = hasReceivedItems
-      ? `Hapus permanen PO ${purchase.id}? Jurnal pembalik stok dan HPP akan dibuat. Catatan penerimaan dan jurnal asli tetap disimpan; penghapusan ditolak bila stok terkait sudah terpakai.`
-      : `Hapus permanen PO ${purchase.id}? Ringkasan PO tetap disimpan di audit.`
+      ? `Hapus permanen PO ${purchase.id} beserta detail dan penerimaannya? Penghapusan hanya berhasil jika seluruh stok penerimaan masih tersedia dan HPP dapat dikoreksi dengan aman.`
+      : `Hapus permanen PO ${purchase.id} beserta seluruh detailnya?`
     if (!canCancelPurchases || !window.confirm(confirmation)) return
     try {
-      await sendJson('/api/purchases', 'DELETE', { purchaseId: purchase.purchaseId, reason: 'Penghapusan permanen oleh Super Admin melalui riwayat pembelian' })
+      await sendJson('/api/purchases', 'DELETE', { purchaseId: purchase.purchaseId, reason: 'Penghapusan permanen oleh Super Admin' })
       await mutatePurchases()
-      tell(hasReceivedItems
-        ? `PO ${purchase.id} dihapus. Jurnal pembalik dibuat; catatan penerimaan dan jurnal asli tetap tersimpan.`
-        : `PO ${purchase.id} dihapus. Ringkasan tetap tersimpan untuk audit.`)
+      tell(`PO ${purchase.id}, detail, dan data penerimaan terkait berhasil dihapus permanen.`)
     } catch (error) {
       tell(error instanceof Error ? error.message : 'PO pembelian gagal dihapus.')
     }
