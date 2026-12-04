@@ -7,11 +7,13 @@ import styles from './pos-transaction-history.module.css'
 
 type Product = { id: string; name: string; sku: string; category: string }
 type SaleItem = { id: string; name: string; sku: string; quantity: number; price: number; category?: string; unit?: string }
-type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
+type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; cancelled?: boolean; cancellationReason?: string; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
 
 type PosTransactionHistoryProps = {
   sales: Sale[]
   products: Product[]
+  canCancel?: boolean
+  onCancel?: (invoice: string, reason: string) => Promise<void>
 }
 
 const currency = (value: number) => `Rp ${Math.round(value).toLocaleString('id-ID')}`
@@ -39,9 +41,13 @@ function formatDateTime(value: string) {
   return date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export default function PosTransactionHistory({ sales, products }: PosTransactionHistoryProps) {
+export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel }: PosTransactionHistoryProps) {
   const [query, setQuery] = useState('')
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<Sale | null>(null)
+  const [cancelReason, setCancelReason] = useState('Kesalahan input produk')
+  const [cancelPending, setCancelPending] = useState(false)
+  const [cancelError, setCancelError] = useState('')
 
   const orderedSales = useMemo(() => [...sales]
     .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales])
@@ -59,7 +65,8 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
     ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery)))
   }, [orderedSales, query])
 
-  const totalRevenue = orderedSales.reduce((sum, sale) => sum + sale.total, 0)
+  const activeSales = orderedSales.filter(sale => !sale.cancelled)
+  const totalRevenue = activeSales.reduce((sum, sale) => sum + sale.total, 0)
 
   return (
     <section className={styles.section} aria-labelledby="pos-history-title" data-testid="pos-transaction-history">
@@ -86,7 +93,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
           />
         </label>
         <div className={styles.summary} aria-live="polite">
-          <span><b>{orderedSales.length}</b> transaksi</span>
+          <span><b>{activeSales.length}</b> transaksi aktif</span>
           <span>Omzet <b>{currency(totalRevenue)}</b></span>
         </div>
       </div>
@@ -113,6 +120,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
                     <small>No. transaksi</small>
                     <strong>{sale.invoice}</strong>
                     <span className={styles.saleType}>{saleType}</span>
+                    {sale.cancelled && <span className={styles.cancelledBadge}>Dibatalkan</span>}
                   </span>
                   <span className={styles.summaryCell}>
                     <small>Waktu</small>
@@ -139,6 +147,7 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
                   <div className={styles.details} id={detailsId} data-testid={`pos-history-details-${sale.invoice}`}>
                     <dl className={styles.metadata}>
                       <div><dt>Status</dt><dd>{sale.status || 'Selesai'}</dd></div>
+                      {sale.cancellationReason && <div><dt>Alasan pembatalan</dt><dd>{sale.cancellationReason}</dd></div>}
                       <div><dt>Kasir</dt><dd>{sale.cashier || 'Kasir Tosmart'}</dd></div>
                       {sale.customerPhone && <div><dt>WhatsApp</dt><dd>{sale.customerPhone}</dd></div>}
                       {sale.payment === 'Tunai' && (
@@ -162,6 +171,18 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
                       ))}
                       <div className={styles.itemSubtotal}><span>Subtotal item</span><strong>{currency(itemSubtotal)}</strong></div>
                       <div className={styles.grandTotal}><span>Total transaksi</span><strong>{currency(sale.total)}</strong></div>
+                      {sale.cancelled ? (
+                        <p className={styles.cancelNotice}>Transaksi ini dibatalkan dan tidak masuk ke omzet laporan.</p>
+                      ) : canCancel && onCancel ? (
+                        <button
+                          type="button"
+                          className={styles.cancelButton}
+                          data-testid={`pos-cancel-${sale.invoice}`}
+                          onClick={() => { setCancelTarget(sale); setCancelReason('Kesalahan input produk'); setCancelError('') }}
+                        >
+                          Batalkan transaksi
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 )}
@@ -175,6 +196,69 @@ export default function PosTransactionHistory({ sales, products }: PosTransactio
           <strong>{query ? 'Transaksi tidak ditemukan' : 'Belum ada transaksi penjualan'}</strong>
           <p>{query ? 'Coba kata kunci lain atau kosongkan pencarian.' : 'Transaksi yang berhasil dibayar melalui Kasir POS akan muncul di sini.'}</p>
           {query && <button type="button" onClick={() => setQuery('')}>Hapus pencarian</button>}
+        </div>
+      )}
+
+      {cancelTarget && onCancel && (
+        <div
+          className={styles.cancelBackdrop}
+          onMouseDown={event => {
+            if (event.target === event.currentTarget && !cancelPending) setCancelTarget(null)
+          }}
+        >
+          <form
+            className={styles.cancelDialog}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="pos-cancel-title"
+            aria-describedby="pos-cancel-description"
+            data-testid="pos-cancel-dialog"
+            onSubmit={async event => {
+              event.preventDefault()
+              if (cancelPending || !cancelTarget) return
+              const reason = cancelReason.trim()
+              if (reason.length < 3) {
+                setCancelError('Masukkan alasan pembatalan minimal 3 karakter.')
+                return
+              }
+              setCancelPending(true)
+              setCancelError('')
+              try {
+                await onCancel(cancelTarget.invoice, reason)
+                setCancelTarget(null)
+                setCancelReason('Kesalahan input produk')
+              } catch (error) {
+                setCancelError(error instanceof Error ? error.message : 'Transaksi gagal dibatalkan.')
+              } finally {
+                setCancelPending(false)
+              }
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !cancelPending) setCancelTarget(null)
+            }}
+          >
+            <h3 id="pos-cancel-title">Batalkan transaksi?</h3>
+            <p id="pos-cancel-description">
+              {cancelTarget.invoice} akan dikeluarkan dari laporan dan stok barang akan dipulihkan. Pembayaran melalui kartu/QRIS tidak otomatis dikembalikan.
+            </p>
+            <label htmlFor="pos-cancel-reason">Alasan pembatalan</label>
+            <textarea
+              id="pos-cancel-reason"
+              required
+              minLength={3}
+              maxLength={500}
+              value={cancelReason}
+              onChange={event => setCancelReason(event.target.value)}
+              autoFocus
+            />
+            {cancelError && <p className={styles.cancelError} role="alert">{cancelError}</p>}
+            <div className={styles.cancelActions}>
+              <button type="button" disabled={cancelPending} onClick={() => setCancelTarget(null)}>Kembali</button>
+              <button type="submit" disabled={cancelPending || cancelReason.trim().length < 3}>
+                {cancelPending ? 'Membatalkan…' : 'Konfirmasi pembatalan'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>
