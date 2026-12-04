@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
-import { Check, Coffee, Package, Search } from 'lucide-react'
+import { Check, Coffee, Package, Search, Trash2 } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import { useAuthSession } from '@/components/auth/session-provider'
@@ -35,6 +35,7 @@ export default function OrdersWorkspace() {
   const { user } = useAuthSession()
   const canSearchOrders = roleHasPermission(user.role, PERMISSIONS.ordersSearch)
   const canUpdateOrders = roleHasPermission(user.role, PERMISSIONS.ordersUpdate)
+  const canCancelOrders = roleHasPermission(user.role, PERMISSIONS.posCancel)
   const canOpenPos = roleCanAccessRoute(user.role, '/pos')
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -60,6 +61,18 @@ export default function OrdersWorkspace() {
       tell('Status pesanan berhasil disimpan.')
     } catch (error) {
       tell(error instanceof Error ? error.message : 'Status pesanan gagal diperbarui.')
+    }
+  }
+  const cancelOrder = async (invoice: string) => {
+    if (!canCancelOrders || !window.confirm(`Batalkan transaksi ${invoice}? Stok akan dipulihkan dan pembayaran kartu/QRIS tidak otomatis dikembalikan.`)) return
+    try {
+      const response = await fetch('/api/pos', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice, reason: 'Pembatalan oleh Super Admin melalui daftar pesanan' }) })
+      const payload = await response.json()
+      if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Pesanan gagal dibatalkan.')
+      await mutate()
+      tell('Pesanan dibatalkan dan stok dipulihkan melalui jurnal penyesuaian.')
+    } catch (error) {
+      tell(error instanceof Error ? error.message : 'Pesanan gagal dibatalkan.')
     }
   }
   const rows = useMemo<OrderRow[]>(() => sales.flatMap(sale => {
@@ -107,7 +120,7 @@ export default function OrdersWorkspace() {
       </div>
       {visible.length ? <>
         <div className="table-scroll"><table className="product-table orders-table" data-testid="orders-tosco-table">
-          <thead><tr><th scope="col">NO. INVOICE</th><th scope="col">WAKTU</th><th scope="col">PELANGGAN</th><th scope="col">ITEM PESANAN</th><th scope="col">TOTAL TRANSAKSI</th><th scope="col">OMZET TOSCO</th><th scope="col">STATUS</th></tr></thead>
+          <thead><tr><th scope="col">NO. INVOICE</th><th scope="col">WAKTU</th><th scope="col">PELANGGAN</th><th scope="col">ITEM PESANAN</th><th scope="col">TOTAL TRANSAKSI</th><th scope="col">OMZET TOSCO</th><th scope="col">STATUS</th>{canCancelOrders && <th scope="col">AKSI</th>}</tr></thead>
           <tbody>{visible.map(row => <tr key={row.sale.invoice} data-testid={`orders-row-${row.sale.invoice}`}>
             <td><b>{row.sale.invoice}</b><br/><small data-testid="order-payment-method">{row.sale.payment}</small></td>
             <td>{formatDate(row.sale.date)}<br/><small>{formatTime(row.sale.date)}</small></td>
@@ -115,7 +128,7 @@ export default function OrdersWorkspace() {
             <td><div className="order-items">{row.toscoItems.map(item => <span key={`tosco-${item.id}-${item.sku}`} className="coffee-badge" data-testid="order-coffee-badge"><Coffee size={12}/>{item.name} × {item.quantity}</span>)}{row.otherItems.map(item => <span key={`other-${item.id}-${item.sku}`} className="muted-item-tag"><Package size={11}/>{item.name} × {item.quantity}</span>)}</div></td>
             <td><b>{currency(row.sale.total)}</b></td>
             <td><b className="tosco-amount">{currency(row.toscoTotal)}</b><br/><small>{row.toscoQty} cup kopi</small></td>
-            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => void markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>
+            <td><div className="order-status-cell"><span data-testid={`orders-status-${row.sale.invoice}`} className={`order-status-badge ${row.sale.orderStatus === 'waiting' ? 'is-waiting' : row.sale.orderStatus === 'completed' ? 'is-completed' : 'is-ready'}`}>{row.sale.orderStatus === 'waiting' ? 'Dalam pembuatan' : row.sale.orderStatus === 'completed' ? 'Selesai' : row.sale.orderStatus === 'ready' ? 'Siap diambil' : row.sale.status || 'Selesai'}</span>{canUpdateOrders && row.sale.orderStatus === 'waiting' && <button type="button" className="order-ready-button" data-testid={`orders-ready-${row.sale.invoice}`} aria-label={`Tandai pesanan ${row.sale.invoice} siap diambil`} onClick={() => void markOrderCompleted(row.sale.invoice)}><Check size={13}/>Tandai siap</button>}</div></td>{canCancelOrders && <td><button type="button" className="order-ready-button" data-testid={`orders-cancel-${row.sale.invoice}`} aria-label={`Batalkan transaksi ${row.sale.invoice}`} onClick={() => void cancelOrder(row.sale.invoice)}><Trash2 size={13}/>Batalkan</button></td>}
           </tr>)}</tbody>
         </table></div>
         <div className="table-bottom">Menampilkan {visible.length} pesanan kategori Tosco <span>Item non-kopi tetap ditampilkan sebagai bagian transaksi</span></div>
