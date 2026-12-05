@@ -1506,3 +1506,178 @@ button { color:inherit; }
     transition:background-color .18s ease,color .18s ease,border-color .18s ease;
   }
 }
+
+
+/* Dark-mode visual correction: high-specificity overrides for CSS-module pages.
+   The previous generic :where() rules lost to module selectors and left mixed surfaces. */
+.dashboard-app.dark .dashboard-overview_page,
+.dashboard-app.dark [class*="dashboard-overview_page"],
+.dashboard-app.dark [class*="dashboard-overview_metricCard"],
+.dashboard-app.dark [class*="dashboard-overview_panel"],
+.dashboard-app.dark [class*="dashboard-overview_briefing"],
+.dashboard-app.dark [class*="dashboard-overview_categoryRow"],
+.dashboard-app.dark [class*="dashboard-overview_rangeControl"],
+.dashboard-app.dark [class*="dashboard-overview_emptyState"],
+.dashboard-app.dark [class*="dashboard-overview_stockRow"],
+.dashboard-app.dark [class*="dashboard-overview_productRow"] {
+  background: #1b1917 !important;
+  background-image: none !important;
+  color: #eee7df !important;
+  border-color: #39312a !important;
+  box-shadow: none !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_briefing"] {
+  background: linear-gradient(110deg,#302216 0%,#282019 100%) !important;
+  border-color: #59432f !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_briefingIcon"],
+.dashboard-app.dark [class*="dashboard-overview_metricIcon"],
+.dashboard-app.dark [class*="dashboard-overview_productRank"],
+.dashboard-app.dark [class*="dashboard-overview_stockIcon"],
+.dashboard-app.dark [class*="dashboard-overview_emptyIcon"] {
+  background: #33291f !important;
+  color: #e2bd98 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_page"] h1,
+.dashboard-app.dark [class*="dashboard-overview_page"] h2,
+.dashboard-app.dark [class*="dashboard-overview_page"] h3,
+.dashboard-app.dark [class*="dashboard-overview_metricValue"],
+.dashboard-app.dark [class*="dashboard-overview_panelTitle"],
+.dashboard-app.dark [class*="dashboard-overview_chartSummary"],
+.dashboard-app.dark [class*="dashboard-overview_donutCenter"],
+.dashboard-app.dark [class*="dashboard-overview_productInfo"],
+.dashboard-app.dark [class*="dashboard-overview_stockInfo"],
+.dashboard-app.dark [class*="dashboard-overview_emptyState"] strong {
+  color: #f5eee7 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_page"] p,
+.dashboard-app.dark [class*="dashboard-overview_metricLabel"],
+.dashboard-app.dark [class*="dashboard-overview_metricFoot"],
+.dashboard-app.dark [class*="dashboard-overview_panelDescription"],
+.dashboard-app.dark [class*="dashboard-overview_breadcrumb"],
+.dashboard-app.dark [class*="dashboard-overview_greeting"],
+.dashboard-app.dark [class*="dashboard-overview_summaryCaption"],
+.dashboard-app.dark [class*="dashboard-overview_legend"],
+.dashboard-app.dark [class*="dashboard-overview_productInfo"] small,
+.dashboard-app.dark [class*="dashboard-overview_stockInfo"] small,
+.dashboard-app.dark [class*="dashboard-overview_emptyState"] p,
+.dashboard-app.dark [class*="dashboard-overview_dashboardFooter"] {
+  color: #b9ada1 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_rangeControl"],
+.dashboard-app.dark [class*="dashboard-overview_rangeControl"] select {
+  background: #211e1b !important;
+  color: #f1e9e1 !important;
+  border-color: #514438 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_exportButton"] {
+  background: linear-gradient(120deg,#805b3d,#aa805b) !important;
+  color: #fff8f0 !important;
+  border-color: #b18a65 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_categoryRow"] {
+  background: transparent !important;
+  color: #d9cabe !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_categoryRow"]:hover,
+.dashboard-app.dark [class*="dashboard-overview_categoryRowActive"] {
+  background: #33291f !important;
+  color: #fff0df !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_trend"],
+.dashboard-app.dark [class*="dashboard-overview_summaryChange"],
+.dashboard-app.dark [class*="dashboard-overview_stockCount"] {
+  background: #33291f !important;
+  color: #e5c39f !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_salesChart"] :is(text,tspan) {
+  fill: #b9ada1 !important;
+}
+.dashboard-app.dark [class*="dashboard-overview_salesChart"] line,
+.dashboard-app.dark [class*="dashboard-overview_salesChart"] path {
+  stroke-opacity: .8;
+}
+.dashboard-app.dark [class*="dashboard-overview_productRow"],
+.dashboard-app.dark [class*="dashboard-overview_stockRow"] {
+  border-top-color: #39312a !important;
+}
+
+/* Consistent treatment for CSS-module workspaces throughout the authenticated app.
+   Target module-generated class names with stronger specificity than their light styles. */
+.dashboard-app.dark [class*="workspace"],
+.dashboard-app.dark [class*="Workspace"],
+.dashboard-app.dark [class*="page"],
+.dashboard-app.dark [class*="Page"],
+.dashboard-app.dark [class*="card"],
+.dashboard-app.dark [class*="Card"],
+.dashboard-app.dark [class*="panel"],
+.dashboard-app.dark [class*="Panel"],
+.dashboard-app.dark [class*="section"],
+.dashboard-app.dark [class*="Section"],
+.dashboard-app.dark [class*="table"],
+.dashboard-app.dark [class*="Table"],
+.dashboard-app.dark [class*="dialog"],
+.dashboard-app.dark [class*="Dialog"],
+.dashboard-app.dark [class*="modal"],
+.dashboard-app.dark [class*="Modal"],
+.dashboard-app.dark [class*="drawer"],
+.dashboard-app.dark [class*="Drawer"],
+.dashboard-app.dark [class*="popover"],
+.dashboard-app.dark [class*="Popover"],
+.dashboard-app.dark [class*="dropdown"],
+.dashboard-app.dark [class*="Dropdown"],
+.dashboard-app.dark [class*="filter"],
+.dashboard-app.dark [class*="Filter"],
+.dashboard-app.dark [class*="summary"],
+.dashboard-app.dark [class*="Summary"],
+.dashboard-app.dark [class*="form"],
+.dashboard-app.dark [class*="Form"] {
+  border-color: #39312a !important;
+}
+.dashboard-app.dark [class*="workspace"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="Workspace"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="page"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="Page"] :is(h1,h2,h3,h4,h5,h6,label,th,td) {
+  color: #f1eae3 !important;
+}
+.dashboard-app.dark [class*="workspace"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="Workspace"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="page"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="Page"] :is(p,small,span,dt,dd) {
+  color: #b9ada1;
+}
+.dashboard-app.dark [class*="workspace"] :is(input,textarea,select),
+.dashboard-app.dark [class*="Workspace"] :is(input,textarea,select),
+.dashboard-app.dark [class*="page"] :is(input,textarea,select),
+.dashboard-app.dark [class*="Page"] :is(input,textarea,select) {
+  background: #171513 !important;
+  color: #f1eae3 !important;
+  border-color: #514438 !important;
+}
+.dashboard-app.dark [class*="workspace"] :is(input,textarea,select)::placeholder,
+.dashboard-app.dark [class*="Workspace"] :is(input,textarea,select)::placeholder,
+.dashboard-app.dark [class*="page"] :is(input,textarea,select)::placeholder,
+.dashboard-app.dark [class*="Page"] :is(input,textarea,select)::placeholder {
+  color: #a99b8e !important;
+}
+.dashboard-app.dark [class*="workspace"] table,
+.dashboard-app.dark [class*="Workspace"] table,
+.dashboard-app.dark [class*="page"] table,
+.dashboard-app.dark [class*="Page"] table {
+  background: #1b1917 !important;
+  color: #eee7df !important;
+}
+.dashboard-app.dark [class*="workspace"] th,
+.dashboard-app.dark [class*="Workspace"] th,
+.dashboard-app.dark [class*="page"] th,
+.dashboard-app.dark [class*="Page"] th {
+  background: #25211d !important;
+  color: #eee2d6 !important;
+}
+.dashboard-app.dark [class*="workspace"] td,
+.dashboard-app.dark [class*="Workspace"] td,
+.dashboard-app.dark [class*="page"] td,
+.dashboard-app.dark [class*="Page"] td {
+  color: #e9e0d8 !important;
+  border-color: #39312a !important;
+}
