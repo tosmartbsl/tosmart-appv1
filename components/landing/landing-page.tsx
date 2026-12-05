@@ -35,16 +35,16 @@ function HeroSection() {
 
       <div className="tara-hero-inner tara-hero-inner-redesign">
         <div className="tara-hero-copy tara-hero-copy-redesign">
-          <span className="tara-eyebrow tara-eyebrow-pill"><Sparkles size={13} aria-hidden="true" /> SISTEM OPERASIONAL TOKO DALAM SATU TEMPAT</span>
-          <h1 id="landing-title">Kelola toko lebih <span>cerdas.</span><br />Jalani bisnis lebih <span>leluasa.</span></h1>
-          <p>Satukan transaksi, produk, stok, pembelian, dan laporan dalam satu alur kerja yang terasa lebih sederhana. Kamu fokus ke pelanggan, Tosmart bantu urusan operasional.</p>
+          <span className="tara-eyebrow tara-eyebrow-pill"><Sparkles size={13} aria-hidden="true" /> SELAMAT DATANG DI TOSMART APP</span>
+          <h1 id="landing-title">Belanja tanpa drama,<br /><span>transaksi tanpa ribet.</span></h1>
+          <p>Karena waktu lebih baik dihabiskan untuk melayani pelanggan, bukan untuk mengurus transaksi yang rumit.</p>
           <div className="tara-hero-actions tara-hero-actions-redesign">
-            <Link href="/login" className="tara-button tara-button-primary">Mulai gunakan Tosmart <ArrowRight size={17} aria-hidden="true" /></Link>
-            <Link href="#fitur" className="tara-button tara-button-quiet">Jelajahi fitur <ArrowDown size={15} aria-hidden="true" /></Link>
+            <Link href="/login" className="tara-button tara-button-primary">Masuk ke akun <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link href="#fitur" className="tara-button tara-button-quiet">Kenali Tosmart <ArrowDown size={15} aria-hidden="true" /></Link>
           </div>
           <div className="tara-hero-proof">
             <span className="tara-proof-icon"><span /><span /><span /></span>
-            <span><b>Semua aktivitas lebih terhubung.</b><small>Dari meja kasir hingga ringkasan bisnis.</small></span>
+            <span><b>Lebih teratur,</b><small>tanpa menambah rumit harimu.</small></span>
           </div>
         </div>
 
