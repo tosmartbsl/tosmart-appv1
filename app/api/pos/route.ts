@@ -99,7 +99,7 @@ export async function GET(request: Request): Promise<Response> {
     const actor = showHidden ? await requireSuperAdmin() : await requirePermission(PERMISSIONS.posView)
     const dateWindow = getDateWindow(request)
     const rows = await getPrismaClient().sale.findMany({
-      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, hiddenAt: showHidden ? { not: null } : null, ...(dateWindow ? { soldAt: dateWindow } : {}) },
+      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, ...(showHidden ? { hiddenAt: { not: null } } : dateWindow ? {} : { hiddenAt: null }), ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
       take: dateWindow ? 5001 : 100,
       select: saleSelect,
