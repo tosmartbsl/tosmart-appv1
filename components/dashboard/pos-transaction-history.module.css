@@ -649,3 +649,45 @@
     width: 100%;
   }
 }
+
+.historyTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 14px;
+}
+.historyTabs button {
+  padding: 8px 12px;
+  border: 1px solid #e5e0dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #625950;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+.historyTabs .activeHistoryTab {
+  border-color: #8a654d;
+  background: #f7f0e9;
+  color: #67442f;
+}
+.hideButton {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border: 1px solid #d8c9bd;
+  border-radius: 8px;
+  background: #fff;
+  color: #67442f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+.hideButton:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+.hideButton:hover:not(:disabled) {
+  background: #f7f0e9;
+}
