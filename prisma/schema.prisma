@@ -564,6 +564,7 @@ model Sale {
   total             Decimal            @db.Decimal(18, 2)
   soldAt            DateTime           @default(now()) @map("sold_at") @db.Timestamptz(6)
   idempotencyKey    String?            @map("idempotency_key") @db.VarChar(160)
+  hiddenAt          DateTime?          @map("hidden_at") @db.Timestamptz(6)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
 
   store       Store           @relation(fields: [storeId], references: [id], onDelete: Restrict)
@@ -584,6 +585,7 @@ model Sale {
   @@index([storeId, cashierUserId, soldAt])
   @@index([storeId, customerId, soldAt])
   @@index([storeId, orderType, fulfillmentStatus])
+  @@index([storeId, orderType, hiddenAt, soldAt])
   @@map("sales")
 }
 
