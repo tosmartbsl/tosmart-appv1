@@ -32,7 +32,7 @@ type PurchaseLinesEditorProps = {
 }
 
 export default function PurchaseLinesEditor({ products, lines, onChangeLine, onAddLine, onRemoveLine }: PurchaseLinesEditorProps) {
-  const [productSearch, setProductSearch] = useState<Record<number, string>>({})
+  const [productSearch, setProductSearch] = useState<Record<string, string>>({})
 
   return (
     <section className="purchase-lines full-field" aria-labelledby="purchase-lines-title">
@@ -49,7 +49,7 @@ export default function PurchaseLinesEditor({ products, lines, onChangeLine, onA
         const product = products.find((item) => item.id === line.productId)
         const unitOptions = product ? getProductUnitOptions(product) : []
         const availableProducts = products.filter((item) => item.id === line.productId || !lines.some((other, otherIndex) => otherIndex !== index && other.productId === item.id))
-        const searchTerm = (productSearch[index] || '').trim().toLocaleLowerCase('id-ID')
+        const searchTerm = (productSearch[line.productId] || '').trim().toLocaleLowerCase('id-ID')
         const matchingProducts = availableProducts.filter((item) => `${item.name} ${item.sku}`.toLocaleLowerCase('id-ID').includes(searchTerm))
         return (
           <fieldset className="purchase-line-card" key={`${line.productId}-${index}`}>
@@ -63,9 +63,9 @@ export default function PurchaseLinesEditor({ products, lines, onChangeLine, onA
             <div className="purchase-line-fields">
               <div className="purchase-line-product purchase-product-picker">
                 <label htmlFor={`purchase-product-search-${index}`}>Cari nama produk</label>
-                <input id={`purchase-product-search-${index}`} type="search" autoComplete="off" placeholder="Contoh: Botol Sosro, Esse Double Change…" value={productSearch[index] || ''} onChange={(event) => setProductSearch((current) => ({ ...current, [index]: event.target.value }))} />
+                <input id={`purchase-product-search-${index}`} type="search" autoComplete="off" placeholder="Contoh: Botol Sosro, Esse Double Change…" value={productSearch[index] || ''} onChange={(event) => setProductSearch((current) => ({ ...current, [line.productId]: event.target.value }))} />
                 <label htmlFor={`purchase-product-select-${index}`}>Pilih produk</label>
-                <select id={`purchase-product-select-${index}`} required value={line.productId} onChange={(event) => { onChangeLine(index, 'productId', event.target.value); setProductSearch((current) => ({ ...current, [index]: '' })) }}>
+                <select id={`purchase-product-select-${index}`} required value={line.productId} onChange={(event) => { onChangeLine(index, 'productId', event.target.value); setProductSearch((current) => ({ ...current, [line.productId]: '' })) }}>
                   {matchingProducts.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku} · stok {item.stock.toLocaleString('id-ID')} {item.unit}</option>)}
                   {!matchingProducts.length && <option value={line.productId}>{product?.name || 'Produk saat ini'}</option>}
                 </select>
