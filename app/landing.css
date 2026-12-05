@@ -917,3 +917,242 @@
   }
   .tara-visual-frame .tara-dashboard { transform: none; }
 }
+
+
+/* ── Tosmart dark landing theme: warm obsidian + original caramel identity ── */
+.tara-landing-redesign {
+  --tara-night: #100e0c;
+  --tara-night-soft: #17130f;
+  --tara-night-card: #1d1813;
+  --tara-night-raised: #241d16;
+  --tara-night-line: rgba(220, 184, 145, .15);
+  --tara-night-text: #f5eee6;
+  --tara-night-muted: #b4a394;
+  background: var(--tara-night);
+  color: var(--tara-night-text);
+}
+.tara-header-redesign {
+  border-bottom-color: rgba(221, 188, 154, .13);
+  background: rgba(17, 14, 12, .86);
+  box-shadow: 0 8px 35px rgba(0,0,0,.22);
+}
+.tara-header-redesign .tara-nav a { color: #c2b2a2; }
+.tara-header-redesign .tara-nav a:hover { color: #e8c39e; }
+.tara-header-redesign .tara-header-cta {
+  border-color: #c69a70;
+  background: linear-gradient(135deg, #d5ad83, #a97850);
+  color: #1c140e !important;
+  box-shadow: 0 8px 24px rgba(183, 133, 88, .2);
+}
+.tara-header-redesign .tara-header-cta:hover { background: #e1bd98; }
+.tara-hero-redesign {
+  background:
+    radial-gradient(ellipse at 79% 37%, rgba(135, 89, 51, .24), transparent 42%),
+    radial-gradient(ellipse at 12% 5%, rgba(92, 63, 42, .18), transparent 38%),
+    linear-gradient(135deg, #15110e 0%, #100e0c 52%, #1d1712 100%);
+}
+.tara-hero-grid {
+  opacity: .23;
+  background-image: linear-gradient(rgba(210, 169, 127, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(210, 169, 127, .09) 1px, transparent 1px);
+}
+.tara-hero-glow-one { background: radial-gradient(circle, rgba(165, 112, 69, .2), rgba(95, 62, 38, .08) 45%, transparent 72%); }
+.tara-hero-glow-two { background: radial-gradient(circle, rgba(119, 81, 51, .18), transparent 70%); }
+.tara-hero-redesign .tara-hero-network { opacity: .38; }
+.tara-hero-redesign .tara-network-lines { stroke: #c69a70; stroke-opacity: .32; }
+.tara-hero-redesign .tara-network-nodes { fill: #e0b78e; fill-opacity: .7; }
+.tara-eyebrow-pill {
+  border-color: rgba(211, 174, 137, .25);
+  background: rgba(43, 32, 23, .62);
+  color: #d7b18b;
+}
+.tara-eyebrow-pill svg { color: #d9ad7e; }
+.tara-hero-redesign h1 { color: #f6eee5; }
+.tara-hero-redesign h1 span {
+  background: linear-gradient(100deg, #d8b28c 4%, #f0d2ad 52%, #b98255 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.tara-hero-copy-redesign > p { color: #b8a99a; }
+.tara-hero-actions-redesign .tara-button-primary {
+  border-color: #d4aa80;
+  background: linear-gradient(115deg, #d8b18a, #ae7c53);
+  color: #1b140f !important;
+  box-shadow: 0 12px 30px rgba(176, 126, 80, .2);
+}
+.tara-hero-actions-redesign .tara-button-primary:hover { background: #e5c29d; }
+.tara-hero-actions-redesign .tara-button-quiet {
+  border-color: rgba(218, 184, 151, .24);
+  background: rgba(255,255,255,.035);
+  color: #e1c6a9 !important;
+}
+.tara-hero-actions-redesign .tara-button-quiet:hover {
+  border-color: rgba(225, 190, 154, .55);
+  background: rgba(211, 171, 129, .08);
+}
+.tara-hero-proof b { color: #e8d9c9; }
+.tara-hero-proof small { color: #9d8b79; }
+.tara-proof-icon span { border-color: #17120e; }
+.tara-hero-bottom-redesign { border-top-color: rgba(218, 184, 151, .17); }
+.tara-hero-bottom-redesign .tara-modules-label { color: #a88f78; }
+.tara-hero-bottom-redesign > span:not(.tara-modules-label) { color: #d0bca8; }
+.tara-hero-bottom-redesign i { background: #d0a276; box-shadow: 0 0 0 3px rgba(208,162,118,.13); }
+.tara-hero-scroll { color: #b59a7f; }
+.tara-hero-scroll span { background: linear-gradient(#c89a6c, transparent); }
+
+/* Product preview: preserve its structure, give the miniature UI a matching dark finish. */
+.tara-visual-kicker { color: #bba48d; }
+.tara-live-dot { background: #a8b68a; }
+.tara-visual-frame {
+  border-color: rgba(221, 188, 154, .22);
+  background: linear-gradient(145deg, rgba(47, 36, 27, .92), rgba(26, 21, 17, .9));
+  box-shadow: 0 34px 90px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.tara-visual-frame::before { border-color: rgba(220, 184, 145, .1); }
+.tara-visual-frame-glow { background: rgba(183, 132, 85, .13); }
+.tara-visual-frame .tara-dashboard {
+  border-color: #49392b;
+  background: #171411;
+  box-shadow: 0 14px 40px rgba(0,0,0,.35);
+}
+.tara-visual-frame .tara-dashboard-sidebar {
+  border-right-color: #30271f;
+  background: #1d1915;
+}
+.tara-visual-frame .tara-dashboard-brand { color: #eadbc9; }
+.tara-visual-frame .tara-dashboard-mark { background: #b9875d; color: #1a120c; }
+.tara-visual-frame .tara-dashboard-label { color: #8d7b69; }
+.tara-visual-frame .tara-dashboard-nav { color: #a99886; }
+.tara-visual-frame .tara-dashboard-nav.is-current { background: rgba(190, 145, 103, .16); color: #e5bd94; }
+.tara-visual-frame .tara-sidebar-store { border-top-color: #34291f; }
+.tara-visual-frame .tara-store-monogram { border-color: #59432f; background: #302319; color: #e0b78e; }
+.tara-visual-frame .tara-sidebar-store b { color: #d8c6b3; }
+.tara-visual-frame .tara-sidebar-store small { color: #8f7e6e; }
+.tara-visual-frame .tara-dashboard-topbar { color: #9b8978; }
+.tara-visual-frame .tara-dashboard-date { border-color: #3b3026; color: #c3ad98; }
+.tara-visual-frame .tara-dashboard-heading h2 { color: #f0e5d9; }
+.tara-visual-frame .tara-dashboard-heading p { color: #9f8e7e; }
+.tara-visual-frame .tara-avatar { background: #3b2b1e; color: #e2bb94; }
+.tara-visual-frame .tara-stat-card,
+.tara-visual-frame .tara-chart-card,
+.tara-visual-frame .tara-stock-row { border-color: #3a3027; background: #201b16; }
+.tara-visual-frame .tara-stat-card > span { color: #a99785; }
+.tara-visual-frame .tara-stat-card > b { color: #f0e3d5; }
+.tara-visual-frame .tara-stat-card > small { color: #9b8a79; }
+.tara-visual-frame .tara-chart-heading b { color: #e3d2c0; }
+.tara-visual-frame .tara-chart-heading small,
+.tara-visual-frame .tara-chart-legend { color: #a3917f; }
+.tara-visual-frame .tara-chart-guides i { border-top-color: #3b3026; }
+.tara-visual-frame .tara-chart-bars i { background: linear-gradient(180deg, #806044, #493525); }
+.tara-visual-frame .tara-chart-bars i:nth-child(3n + 1) { background: linear-gradient(180deg, #d0a276, #765236); }
+.tara-visual-frame .tara-chart-days { color: #958371; }
+.tara-visual-frame .tara-stock-icon { background: #382a1e; color: #d7ae84; }
+.tara-visual-frame .tara-stock-copy b { color: #e0cebb; }
+.tara-visual-frame .tara-stock-copy small { color: #9b8978; }
+.tara-visual-frame .tara-preview-caption { color: #a18e7b; }
+.tara-floating-chip {
+  border-color: rgba(213, 178, 143, .2);
+  background: rgba(36, 28, 21, .96);
+  box-shadow: 0 15px 40px rgba(0,0,0,.38);
+}
+.tara-floating-chip small { color: #b69b80; }
+.tara-floating-chip b { color: #f0dfcd; }
+.tara-chip-icon, .tara-chip-check { background: #3b2a1d; color: #e4bd95; }
+.tara-chip-check { background: #293023; color: #c0d0a2; }
+
+/* Section rhythm: deep charcoal surfaces, warm cards, restrained gold highlights. */
+.tara-features-section,
+.tara-workflow-section { background: #12100e; }
+.tara-section-heading h2,
+.tara-story-copy h2,
+.tara-workflow-intro h2 { color: #f2e8dd; }
+.tara-section-heading p,
+.tara-story-copy > p,
+.tara-workflow-intro > p { color: #b2a191; }
+.tara-section-heading .tara-eyebrow,
+.tara-workflow-intro .tara-eyebrow {
+  border-color: rgba(210, 169, 127, .2);
+  background: rgba(50, 37, 26, .52);
+  color: #d4ad86;
+}
+.tara-feature-card,
+.tara-step-card {
+  border-color: #382d23;
+  background: linear-gradient(145deg, #201a15, #191511);
+  box-shadow: 0 12px 32px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.tara-feature-card:hover,
+.tara-step-card:hover {
+  border-color: rgba(206, 161, 119, .55);
+  box-shadow: 0 22px 48px rgba(0,0,0,.3);
+}
+.tara-feature-icon { background: #38291d; color: #d7ad83; }
+.tara-feature-top > span:last-child { color: #ad9277; }
+.tara-feature-card h3,
+.tara-step-card h3 { color: #ead9c7; }
+.tara-feature-card p,
+.tara-step-card p { color: #ad9c8b; }
+.tara-feature-arrow,
+.tara-step-number { color: #d0a276; }
+.tara-story-section {
+  background:
+    radial-gradient(ellipse at 15% 45%, rgba(130, 86, 50, .16), transparent 42%),
+    linear-gradient(115deg, #1c1712, #17130f 65%, #211910);
+}
+.tara-story-visual {
+  border-color: rgba(221, 188, 154, .13);
+  background: #302319;
+  box-shadow: 0 25px 70px rgba(0,0,0,.34);
+}
+.tara-story-image-shade { background: linear-gradient(180deg, transparent, rgba(12,9,7,.82)); }
+.tara-story-image-label {
+  border-color: rgba(221,188,154,.2);
+  background: rgba(29,23,18,.9);
+  color: #e0bd98;
+}
+.tara-story-image-label > span { background: #3b2a1d; }
+.tara-story-note {
+  border-color: rgba(221,188,154,.18);
+  background: rgba(29,23,18,.92);
+  color: #d8b18a;
+}
+.tara-story-note b { color: #f0e2d3; }
+.tara-story-note small { color: #b09c88; }
+.tara-story-copy li { color: #d1c0ae; }
+.tara-story-copy li > span { background: #38291d; color: #d8b18a; }
+.tara-text-link { color: #d9b18a !important; }
+.tara-text-link:hover { color: #f0d0ad !important; }
+.tara-step-rule { background: rgba(215, 179, 143, .2); }
+.tara-closing-section {
+  background: radial-gradient(ellipse at 50% 0%, #62462f 0%, #2a2018 52%, #17120e 100%);
+}
+.tara-closing-orb { border-color: rgba(235, 202, 168, .12); box-shadow: 0 0 0 45px rgba(235,202,168,.035), 0 0 0 90px rgba(235,202,168,.02); }
+.tara-closing-content .tara-eyebrow { color: #e0bd98; }
+.tara-closing-content h2 { color: #fff3e6; }
+.tara-closing-content p { color: #c4b09b; }
+.tara-button-light {
+  border: 1px solid #e1bd98;
+  background: linear-gradient(115deg, #e1bd98, #bd9068);
+  color: #21170f !important;
+}
+.tara-button-light:hover { background: #f0d2b2; }
+.tara-closing-seal { border-color: rgba(230,195,158,.3); color: #dfb88f; }
+.tara-footer {
+  border-top: 1px solid rgba(221, 188, 154, .12);
+  background: #100e0c;
+}
+.tara-footer > p,
+.tara-footer-links a,
+.tara-footer-copyright { color: #a49382; }
+.tara-footer-links a:hover { color: #e3bd95; }
+@media (max-width: 760px) {
+  .tara-hero-redesign {
+    background:
+      radial-gradient(ellipse at 76% 62%, rgba(132, 87, 51, .2), transparent 48%),
+      linear-gradient(180deg, #15110e 0%, #100e0c 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tara-landing-redesign *, .tara-landing-redesign *::before, .tara-landing-redesign *::after {
+    scroll-behavior: auto;
+  }
+}
