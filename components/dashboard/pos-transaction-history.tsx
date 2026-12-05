@@ -7,13 +7,16 @@ import styles from './pos-transaction-history.module.css'
 
 type Product = { id: string; name: string; sku: string; category: string }
 type SaleItem = { id: string; name: string; sku: string; quantity: number; price: number; category?: string; unit?: string }
-type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; cancelled?: boolean; cancellationReason?: string; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
+type Sale = { invoice: string; date: string; total: number; payment: string; cashReceived?: number; change?: number; status?: string; cancelled?: boolean; cancellationReason?: string; hiddenAt?: string | null; customer?: string; customerPhone?: string; cashier?: string; items?: SaleItem[] }
 
 type PosTransactionHistoryProps = {
   sales: Sale[]
   products: Product[]
   canCancel?: boolean
   onCancel?: (invoice: string, reason: string) => Promise<void>
+  isSuperAdmin?: boolean
+  hiddenSales?: Sale[]
+  onHide?: (invoice: string, hidden: boolean) => Promise<void>
 }
 
 const currency = (value: number) => `Rp ${Math.round(value).toLocaleString('id-ID')}`
@@ -41,16 +44,18 @@ function formatDateTime(value: string) {
   return date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel }: PosTransactionHistoryProps) {
+export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel, isSuperAdmin = false, hiddenSales = [], onHide }: PosTransactionHistoryProps) {
   const [query, setQuery] = useState('')
+  const [showHidden, setShowHidden] = useState(false)
+  const [hidePendingInvoice, setHidePendingInvoice] = useState<string | null>(null)
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Sale | null>(null)
   const [cancelReason, setCancelReason] = useState('Kesalahan input produk')
   const [cancelPending, setCancelPending] = useState(false)
   const [cancelError, setCancelError] = useState('')
 
-  const orderedSales = useMemo(() => [...sales]
-    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales])
+  const orderedSales = useMemo(() => [...(showHidden ? hiddenSales : sales)]
+    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales, hiddenSales, showHidden])
 
   const visibleSales = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('id-ID')
@@ -65,7 +70,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
     ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery)))
   }, [orderedSales, query])
 
-  const activeSales = orderedSales.filter(sale => !sale.cancelled)
+  const activeSales = sales.filter(sale => !sale.cancelled)
   const totalRevenue = activeSales.reduce((sum, sale) => sum + sale.total, 0)
 
   return (
@@ -74,10 +79,14 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
         <div className={styles.headingGroup}>
           <span className={styles.headingIcon} aria-hidden="true"><ReceiptText /></span>
           <div>
-            <h2 id="pos-history-title">Riwayat transaksi Kasir POS</h2>
-            <p>Semua penjualan POS tercatat di sini, termasuk transaksi Tosco, non-Tosco, dan campuran.</p>
+            <h2 id="pos-history-title">{showHidden ? 'Riwayat transaksi tersembunyi' : 'Riwayat transaksi Kasir POS'}</h2>
+            <p>{showHidden ? 'Hanya Super Admin yang dapat melihat dan memulihkan transaksi tersembunyi.' : 'Semua penjualan POS tercatat di sini, termasuk transaksi Tosco, non-Tosco, dan campuran.'}</p>
           </div>
         </div>
+        {isSuperAdmin && <div className={styles.historyTabs} role="group" aria-label="Jenis riwayat transaksi">
+          <button type="button" aria-pressed={!showHidden} className={!showHidden ? styles.activeHistoryTab : ''} onClick={() => { setShowHidden(false); setQuery('') }}>Riwayat aktif ({sales.length})</button>
+          <button type="button" aria-pressed={showHidden} className={showHidden ? styles.activeHistoryTab : ''} onClick={() => { setShowHidden(true); setQuery('') }}>Riwayat tersembunyi ({hiddenSales.length})</button>
+        </div>}
       </header>
 
       <div className={styles.toolbar}>
@@ -171,7 +180,9 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                       ))}
                       <div className={styles.itemSubtotal}><span>Subtotal item</span><strong>{currency(itemSubtotal)}</strong></div>
                       <div className={styles.grandTotal}><span>Total transaksi</span><strong>{currency(sale.total)}</strong></div>
-                      {sale.cancelled ? (
+                      {showHidden ? (
+                        <p className={styles.cancelNotice}>Transaksi ini disembunyikan dari riwayat kasir. Data transaksi tetap tersimpan.</p>
+                      ) : sale.cancelled ? (
                         <p className={styles.cancelNotice}>Transaksi ini dibatalkan dan tidak masuk ke omzet laporan.</p>
                       ) : canCancel && onCancel ? (
                         <button
@@ -183,6 +194,19 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                           Batalkan transaksi
                         </button>
                       ) : null}
+                      {isSuperAdmin && onHide && <button
+                        type="button"
+                        className={styles.hideButton}
+                        disabled={hidePendingInvoice === sale.invoice}
+                        data-testid={showHidden ? `pos-restore-${sale.invoice}` : `pos-hide-${sale.invoice}`}
+                        onClick={async () => {
+                          const action = showHidden ? 'memulihkan' : 'menyembunyikan'
+                          if (!window.confirm(`Yakin ${action} transaksi ${sale.invoice}?`)) return
+                          setHidePendingInvoice(sale.invoice)
+                          try { await onHide(sale.invoice, !showHidden) }
+                          finally { setHidePendingInvoice(null) }
+                        }}
+                      >{hidePendingInvoice === sale.invoice ? 'Memproses…' : showHidden ? 'Pulihkan ke riwayat aktif' : 'Hide dari riwayat'}</button>}
                     </div>
                   </div>
                 )}
