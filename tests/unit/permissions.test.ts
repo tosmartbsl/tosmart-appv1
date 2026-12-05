@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BUILTIN_ROLES, PERMISSIONS, isBuiltinRoleCode } from '../../lib/auth/permission-codes'
-import { BUILTIN_ROLE_PERMISSION_MATRIX, roleCanAccessRoute, roleHasPermission } from '../../lib/auth/role-permissions'
+import { BUILTIN_ROLE_PERMISSION_MATRIX, isSuperAdminRole, roleCanAccessRoute, roleHasPermission } from '../../lib/auth/role-permissions'
 
 test('built-in roles and permission codes match the application contract', () => {
   assert.deepEqual(BUILTIN_ROLES, {
@@ -48,4 +48,13 @@ test('built-in role permissions match the requested access matrix', () => {
   assert.equal(roleCanAccessRoute('Barista', '/products'), false)
   assert.equal(roleCanAccessRoute('Admin', '/users'), false)
   assert.equal(roleCanAccessRoute('Super Admin', '/employees'), true)
+})
+
+test('purchase deletion is exposed only to Super Admin role labels', () => {
+  assert.equal(isSuperAdminRole('Super Admin'), true)
+  assert.equal(isSuperAdminRole('SUPER_ADMIN'), true)
+  assert.equal(isSuperAdminRole('Admin'), false)
+  assert.equal(isSuperAdminRole('Manajer'), false)
+  assert.equal(isSuperAdminRole('Kasir'), false)
+  assert.equal(isSuperAdminRole('Barista'), false)
 })
