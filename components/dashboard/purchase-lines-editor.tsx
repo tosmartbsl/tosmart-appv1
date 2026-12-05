@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { getProductUnitOptions, type ProductPurchaseUnit } from '@/lib/product-units'
 
@@ -31,6 +32,8 @@ type PurchaseLinesEditorProps = {
 }
 
 export default function PurchaseLinesEditor({ products, lines, onChangeLine, onAddLine, onRemoveLine }: PurchaseLinesEditorProps) {
+  const [productSearch, setProductSearch] = useState<Record<number, string>>({})
+
   return (
     <section className="purchase-lines full-field" aria-labelledby="purchase-lines-title">
       <div className="purchase-lines-heading">
@@ -46,6 +49,8 @@ export default function PurchaseLinesEditor({ products, lines, onChangeLine, onA
         const product = products.find((item) => item.id === line.productId)
         const unitOptions = product ? getProductUnitOptions(product) : []
         const availableProducts = products.filter((item) => item.id === line.productId || !lines.some((other, otherIndex) => otherIndex !== index && other.productId === item.id))
+        const searchTerm = (productSearch[index] || '').trim().toLocaleLowerCase('id-ID')
+        const matchingProducts = availableProducts.filter((item) => `${item.name} ${item.sku}`.toLocaleLowerCase('id-ID').includes(searchTerm))
         return (
           <fieldset className="purchase-line-card" key={`${line.productId}-${index}`}>
             <legend className="sr-only">Item pesanan {index + 1}</legend>
@@ -56,11 +61,16 @@ export default function PurchaseLinesEditor({ products, lines, onChangeLine, onA
               </button>
             </div>
             <div className="purchase-line-fields">
-              <label className="purchase-line-product">Produk
-                <select required value={line.productId} onChange={(event) => onChangeLine(index, 'productId', event.target.value)}>
-                  {availableProducts.map((item) => <option key={item.id} value={item.id}>{item.name} · stok {item.stock.toLocaleString('id-ID')} {item.unit}</option>)}
+              <div className="purchase-line-product purchase-product-picker">
+                <label htmlFor={`purchase-product-search-${index}`}>Cari nama produk</label>
+                <input id={`purchase-product-search-${index}`} type="search" autoComplete="off" placeholder="Contoh: Botol Sosro, Esse Double Change…" value={productSearch[index] || ''} onChange={(event) => setProductSearch((current) => ({ ...current, [index]: event.target.value }))} />
+                <label htmlFor={`purchase-product-select-${index}`}>Pilih produk</label>
+                <select id={`purchase-product-select-${index}`} required value={line.productId} onChange={(event) => { onChangeLine(index, 'productId', event.target.value); setProductSearch((current) => ({ ...current, [index]: '' })) }}>
+                  {matchingProducts.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku} · stok {item.stock.toLocaleString('id-ID')} {item.unit}</option>)}
+                  {!matchingProducts.length && <option value={line.productId}>{product?.name || 'Produk saat ini'}</option>}
                 </select>
-              </label>
+                {searchTerm && <small>{matchingProducts.length ? `${matchingProducts.length} produk cocok dengan pencarian.` : 'Tidak ada produk yang cocok. Coba nama atau SKU lain.'}</small>}
+              </div>
               <label>Jumlah dipesan
                 <input type="number" min="0.001" step="0.001" required value={line.quantity} onChange={(event) => onChangeLine(index, 'quantity', event.target.value)} />
               </label>
