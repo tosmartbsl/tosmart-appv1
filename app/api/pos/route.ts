@@ -177,7 +177,7 @@ export async function POST(request: Request): Promise<Response> {
 
       const now = new Date()
       const invoiceNo = `POS-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
-      const saleItemData: Prisma.SaleItemUncheckedCreateWithoutSaleInput[] = itemRows.map(({ product, quantity, unitPrice, lineTotal }) => ({
+      const saleItemData: Prisma.SaleItemUncheckedCreateWithoutSaleInput[] = itemRows.map(({ product, quantity, quantityBase, factor, unitName, unitPrice, lineTotal }) => ({
         productId: product.id,
         skuSnapshot: product.sku,
         nameSnapshot: product.name,
@@ -185,7 +185,7 @@ export async function POST(request: Request): Promise<Response> {
         quantity,
         unitNameSnapshot: product.baseUnit.name,
         unitPrice,
-        hppSnapshot: product.hpp,
+        hppSnapshot: Number(product.hpp) * factor,
         lineTotal,
       }))
       checkoutStage = 'creating sale and line items'
@@ -206,7 +206,7 @@ export async function POST(request: Request): Promise<Response> {
           idempotencyKey,
           items: { create: saleItemData },
         },
-        select: { id: true, items: { select: { id: true, productId: true, quantity: true, hppSnapshot: true } } },
+        select: { id: true, items: { select: { id: true, productId: true, quantity: true, quantityBaseUnit: true, conversionFactorSnapshot: true, hppSnapshot: true } } },
       })
       checkoutStage = 'recording payment'
       const cashReceived = input.payment === 'Tunai' ? input.cashReceived ?? 0 : undefined
@@ -239,7 +239,7 @@ export async function POST(request: Request): Promise<Response> {
             warehouseId: warehouse.id,
             quantityDelta: -quantity,
             movementType: 'SALE_OUT',
-            unitCostSnapshot: item.hppSnapshot,
+            unitCostSnapshot: productHppBase(item),
             reason: invoiceNo,
             createdByUserId: actor.id,
           },

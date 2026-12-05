@@ -218,7 +218,8 @@ export async function DELETE(request: Request): Promise<Response> {
       if (!unit) throw new ApiError(404, 'MASTER_NOT_FOUND', 'Satuan tidak ditemukan.')
       const baseUnitCount = await prisma.product.count({ where: { storeId: actor.storeId, baseUnitId: unit.id, isActive: true } })
       const purchaseUnitCount = await prisma.productPurchaseUnit.count({ where: { storeId: actor.storeId, unitId: unit.id, isActive: true } })
-      if (baseUnitCount || purchaseUnitCount) throw new ApiError(409, 'UNIT_IN_USE', 'Satuan yang masih digunakan produk tidak dapat dihapus.')
+      const saleUnitCount = await prisma.productSaleUnit.count({ where: { storeId: actor.storeId, unitId: unit.id, isActive: true } })
+      if (baseUnitCount || purchaseUnitCount || saleUnitCount) throw new ApiError(409, 'UNIT_IN_USE', 'Satuan yang masih digunakan produk tidak dapat dihapus.')
       await prisma.unit.update({ where: { id: unit.id }, data: { isActive: false } })
     }
     return apiSuccess({ name: input.name })
