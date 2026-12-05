@@ -1289,3 +1289,177 @@ button { color:inherit; }
     transform: none;
   }
 }
+
+
+/* Tosmart application dark theme: presentation-only overrides. */
+html.dark {
+  color-scheme: dark;
+  --background: #11100f;
+  --foreground: #eee7df;
+  --card: #1b1917;
+  --card-foreground: #eee7df;
+  --popover: #211e1b;
+  --popover-foreground: #eee7df;
+  --primary: #c49a70;
+  --primary-foreground: #1a130d;
+  --secondary: #2a2520;
+  --secondary-foreground: #e8d7c5;
+  --muted: #24211e;
+  --muted-foreground: #a99b8e;
+  --accent: #33291f;
+  --accent-foreground: #f1d7b9;
+  --destructive: #e2766d;
+  --border: #39312a;
+  --input: #39312a;
+  --ring: #a98260;
+  background: #11100f;
+}
+html.dark body { background:#11100f; color:#eee7df; }
+html.dark .dashboard-app { background:#11100f; color:#eee7df; }
+html.dark .app-main,
+html.dark .dashboard-content { background:#11100f; color:#eee7df; }
+html.dark .app-topbar,
+html.dark .topbar-search,
+html.dark .topbar-search input,
+html.dark .profile-menu,
+html.dark .range-menu,
+html.dark .command-menu,
+html.dark .search-results,
+html.dark .dropdown-menu,
+html.dark .popover-content { background:#1b1917; color:#eee7df; border-color:#39312a; }
+html.dark .app-topbar { border-bottom-color:#39312a; box-shadow:0 4px 18px #00000025; }
+html.dark .app-sidebar { background:linear-gradient(180deg,#21180f 0%,#302014 100%); border-right-color:#493524; }
+html.dark .nav-label,
+html.dark .topbar-date,
+html.dark .dashboard-heading p,
+html.dark .breadcrumb,
+html.dark .metric-foot,
+html.dark .panel-heading p,
+html.dark .chart-y-labels,
+html.dark .chart-x-labels,
+html.dark .product-info small,
+html.dark .activity-info small,
+html.dark .activity-info time,
+html.dark .dashboard-footer { color:#aa9b8e; }
+html.dark .dashboard-heading h1,
+html.dark .panel-heading h2,
+html.dark .metric-amount,
+html.dark .product-info b,
+html.dark .product-revenue b,
+html.dark .activity-info b,
+html.dark .chart-summary b { color:#f2e9df; }
+html.dark .panel,
+html.dark .metric-card,
+html.dark .briefing-banner,
+html.dark .insight-dashboard,
+html.dark .insight-card,
+html.dark .stat-card,
+html.dark .summary-card,
+html.dark .content-card,
+html.dark .table-card,
+html.dark .form-card,
+html.dark .filter-card,
+html.dark .modal-content,
+html.dark .dialog-content,
+html.dark .drawer-content,
+html.dark .empty-state,
+html.dark .pos-history-card,
+html.dark .transaction-card,
+html.dark .product-card,
+html.dark .supplier-card,
+html.dark .order-card,
+html.dark .report-card,
+html.dark .chart-card {
+  background:#1b1917; color:#eee7df; border-color:#39312a;
+  box-shadow:0 8px 24px #00000018;
+}
+html.dark .briefing-banner { background:linear-gradient(110deg,#302216,#241c15); }
+html.dark .panel-link,
+html.dark .text-link { color:#d0a77f; }
+html.dark .range-button,
+html.dark .export-button,
+html.dark .icon-button,
+html.dark .row-more,
+html.dark .panel-heading button,
+html.dark .profile-menu button,
+html.dark .dashboard-controls button,
+html.dark .filter-button,
+html.dark .secondary-button,
+html.dark .button-outline {
+  background:#24211e; color:#e8ded4; border-color:#453a30;
+}
+html.dark input,
+html.dark textarea,
+html.dark select,
+html.dark [contenteditable="true"],
+html.dark .search-input,
+html.dark .form-input,
+html.dark .topbar-search input {
+  background:#171513; color:#eee7df; border-color:#453a30;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color:#8f8276; }
+html.dark table,
+html.dark .data-table,
+html.dark .table-container { color:#eee7df; }
+html.dark th { background:#25211d; color:#d9c9b9; border-color:#39312a; }
+html.dark td { color:#e7ded5; border-color:#39312a; }
+html.dark tr:hover td { background:#25211d; }
+html.dark .table-row,
+html.dark .list-row,
+html.dark .product-row,
+html.dark .activity-row,
+html.dark .legend-row { border-color:#39312a; }
+html.dark .sales-chart .chart-lines i,
+html.dark .chart-lines i { border-color:#39312a; }
+html.dark .chart-summary small,
+html.dark .metric-top,
+html.dark .legend-name { color:#c3b5a8; }
+html.dark .donut-center { background:#1b1917; color:#eee7df; }
+html.dark .donut-center small { color:#a99b8e; }
+html.dark .profile-menu-user { border-bottom-color:#39312a; }
+html.dark .profile-menu-user small { color:#a99b8e; }
+html.dark .sidebar-user { border-top-color:#5a402b; }
+html.dark .user-avatar { background:#57412d; color:#f2dfc9; }
+html.dark .nav-link { color:#c8b7a5; }
+html.dark .nav-link:hover,
+html.dark .nav-active { background:#4b3522; color:#fff0df; }
+html.dark .nav-label { color:#b59a7e; }
+html.dark .briefing-banner p { color:#c8b8a8; }
+html.dark .metric-icon { filter:brightness(.78) saturate(.85); }
+html.dark .badge,
+html.dark .status-badge,
+html.dark .stock-status { filter:brightness(.82) saturate(.9); }
+html.dark .modal-backdrop,
+html.dark .dialog-backdrop { background:#000000a8; }
+html.dark .toast,
+html.dark [role="dialog"],
+html.dark [role="menu"],
+html.dark [role="listbox"],
+html.dark [data-radix-popper-content-wrapper] > * { background:#211e1b; color:#eee7df; border-color:#453a30; }
+html.dark .theme-menu-action { display:flex; align-items:center; gap:9px; }
+.theme-switch { display:inline-flex; align-items:center; width:30px; height:17px; padding:2px; margin-left:auto; border-radius:999px; background:#81776d; transition:background .2s; }
+.theme-switch i { display:block; width:13px; height:13px; border-radius:50%; background:#fff; transition:transform .2s; }
+.theme-switch.is-on { background:#a8794e; }
+.theme-switch.is-on i { transform:translateX(13px); }
+html.dark .theme-menu-action { color:#f0e5d9; }
+html.dark .theme-switch { background:#a8794e; }
+html.dark .theme-switch i { background:#fff8ef; }
+html.dark .range-menu button:hover,
+html.dark .profile-menu button:hover { background:#33291f; }
+html.dark .topbar-search kbd { background:#2a2520; color:#c8b8a8; border-color:#453a30; }
+html.dark .dashboard-footer { border-top-color:#39312a; }
+html.dark .sales-bar-bg { background:#49392d; }
+html.dark .sales-bar-front { background:#a77b53; }
+html.dark .sales-line path { stroke:#d0a77f; }
+html.dark .category-panel .donut-chart { filter:brightness(.9); }
+html.dark .product-avatar { filter:brightness(.78); }
+html.dark .activity-icon { filter:brightness(.8); }
+html.dark .stock-warning { color:#e7b77f; }
+html.dark .stock-good { color:#8fc49a; }
+html.dark .sidebar-overlay { background:#000000a8; }
+html.dark ::selection { background:#765438; color:#fff5e9; }
+html.dark :focus-visible { outline-color:#c49a70; }
+@media (prefers-reduced-motion: no-preference) {
+  body, .dashboard-app, .app-main, .app-topbar, .panel, .metric-card { transition:background-color .18s ease,color .18s ease,border-color .18s ease; }
+}
