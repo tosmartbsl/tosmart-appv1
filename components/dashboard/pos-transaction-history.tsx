@@ -48,6 +48,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
   const [query, setQuery] = useState('')
   const [showHidden, setShowHidden] = useState(false)
   const [hidePendingInvoice, setHidePendingInvoice] = useState<string | null>(null)
+  const [hideError, setHideError] = useState('')
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Sale | null>(null)
   const [cancelReason, setCancelReason] = useState('Kesalahan input produk')
@@ -194,6 +195,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                           Batalkan transaksi
                         </button>
                       ) : null}
+                      {hideError && <p className={styles.cancelError} role="alert">{hideError}</p>}
                       {isSuperAdmin && onHide && <button
                         type="button"
                         className={styles.hideButton}
@@ -203,7 +205,9 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
                           const action = showHidden ? 'memulihkan' : 'menyembunyikan'
                           if (!window.confirm(`Yakin ${action} transaksi ${sale.invoice}?`)) return
                           setHidePendingInvoice(sale.invoice)
+                          setHideError('')
                           try { await onHide(sale.invoice, !showHidden) }
+                          catch (error) { setHideError(error instanceof Error ? error.message : 'Riwayat transaksi gagal diperbarui.') }
                           finally { setHidePendingInvoice(null) }
                         }}
                       >{hidePendingInvoice === sale.invoice ? 'Memproses…' : showHidden ? 'Pulihkan ke riwayat aktif' : 'Hide dari riwayat'}</button>}
