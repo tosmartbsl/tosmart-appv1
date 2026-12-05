@@ -1457,7 +1457,7 @@ body { background:#100E0C; color:#F5EEE6; }
 .pos-search { color:#C7B5A2 !important; }
 
 /* Dialogs, drawers, popovers, and feedback surfaces */
-.dashboard-app [role="dialog"],.dashboard-app [role="alertdialog],
+.dashboard-app [role="dialog"],.dashboard-app [role="alertdialog"],
 .dashboard-app .users-modal,.dashboard-app .modal,.dashboard-app [data-radix-popper-content-wrapper] > *,
 .dashboard-app [role="menu"],.dashboard-app [role="listbox"] {
   background-color:#241D17 !important; border-color:#49382A !important; color:#F5EEE6 !important;
