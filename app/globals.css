@@ -338,6 +338,22 @@ button { color:inherit; }
 .status-good { background:#F6F1ED; color:#806145; }.status-warning { background:#fbf2e7; color:#a8783e; }.status-neutral { background:#f0f2f0; color:#817C79; }
 .phase-action { min-height:28px; padding:0 9px; border:1px solid #E8E3DF; border-radius:6px; background:#fff; color:#765539; font-size:8px; font-weight:650; cursor:pointer; }
 .phase-action:disabled { color:#A39F9C; cursor:not-allowed; }
+.phase-three-actions { display:flex; align-items:center; gap:7px; }
+.purchase-status { min-height:25px; padding:0 10px; border:1px solid transparent; font-size:9px; letter-spacing:.05px; }
+.purchase-status-pending { color:#A96816; background:#FFF4DF; border-color:#F5D9A8; }
+.purchase-status-partially-received { color:#2866A8; background:#EAF3FF; border-color:#C9DDF7; }
+.purchase-status-received { color:#24734B; background:#E8F7EE; border-color:#BFE6CE; }
+.purchase-status-approved,.purchase-status-ordered { color:#2866A8; background:#EAF3FF; border-color:#C9DDF7; }
+.purchase-status-draft { color:#746B63; background:#F3F1EF; border-color:#E5E0DB; }
+.purchase-status-cancelled { color:#B44747; background:#FFF0F0; border-color:#F2CCCC; }
+.purchase-action-approve { color:#94600F; background:#FFF8E9; border-color:#F0D8A9; }
+.purchase-action-approve:hover { background:#FFF0D2; border-color:#E8C47C; }
+.purchase-action-receive { color:#2366A4; background:#F0F6FF; border-color:#C9DCF5; }
+.purchase-action-receive:hover { background:#E3EFFF; border-color:#AFCBED; }
+.purchase-action-done { color:#28734D; background:#EDF8F1; border-color:#CDE9D7; }
+.purchase-action-delete { display:inline-grid; width:30px; min-width:30px; min-height:30px; padding:0; place-items:center; color:#C44343; background:#FFF5F5; border-color:#F1CCCC; }
+.purchase-action-delete:hover { color:#A92E2E; background:#FFE8E8; border-color:#E9AAAA; }
+.purchase-action-delete:focus-visible,.phase-action:focus-visible { outline:2px solid #8BB8E8; outline-offset:2px; }
 .phase-three-empty { display:grid; justify-items:center; gap:8px; padding:32px 16px; color:#908A86; text-align:center; font-size:9px; }
 .phase-three-empty b { color:#544C47; font-size:11px; }
 .phase-three-empty a,.phase-three-empty button { display:inline-flex; min-height:30px; align-items:center; justify-content:center; padding:0 11px; border:1px solid #E8E2DC; border-radius:6px; background:#fff; color:#765539; font-size:9px; font-weight:650; cursor:pointer; }
