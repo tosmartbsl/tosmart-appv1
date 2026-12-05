@@ -67,7 +67,7 @@ export default function PhaseTwoWorkspace() {
   const catalogMode = isPos ? 'pos' : isCatalog ? 'catalog' : 'products'
   const { data: catalogData, error: catalogError, mutate: mutateCatalog } = useSWR<CatalogData>(`/api/catalog?mode=${catalogMode}`, fetchApi)
   const { data: salesData, mutate: mutateSales } = useSWR<SalesData>(isPos && canViewPosHistory ? '/api/pos' : null, fetchApi)
-  const isSuperAdmin = user.role === 'SUPER_ADMIN'
+  const isSuperAdmin = ['SUPER_ADMIN', 'SUPER ADMIN'].includes(user.role.trim().toUpperCase())
   const { data: hiddenSalesData, mutate: mutateHiddenSales } = useSWR<SalesData>(isPos && isSuperAdmin ? '/api/pos?hidden=1' : null, fetchApi)
   const products = catalogData?.products ?? []
   const categories = catalogData?.categories ?? []
