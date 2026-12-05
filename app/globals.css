@@ -1681,3 +1681,46 @@ button { color:inherit; }
   color: #e9e0d8 !important;
   border-color: #39312a !important;
 }
+
+.dashboard-app.dark [class*="workspace"],
+.dashboard-app.dark [class*="Workspace"],
+.dashboard-app.dark [class*="page"],
+.dashboard-app.dark [class*="Page"],
+.dashboard-app.dark [class*="card"],
+.dashboard-app.dark [class*="Card"],
+.dashboard-app.dark [class*="panel"],
+.dashboard-app.dark [class*="Panel"],
+.dashboard-app.dark [class*="section"],
+.dashboard-app.dark [class*="Section"],
+.dashboard-app.dark [class*="table"],
+.dashboard-app.dark [class*="Table"],
+.dashboard-app.dark [class*="dialog"],
+.dashboard-app.dark [class*="Dialog"],
+.dashboard-app.dark [class*="modal"],
+.dashboard-app.dark [class*="Modal"],
+.dashboard-app.dark [class*="drawer"],
+.dashboard-app.dark [class*="Drawer"],
+.dashboard-app.dark [class*="popover"],
+.dashboard-app.dark [class*="Popover"],
+.dashboard-app.dark [class*="dropdown"],
+.dashboard-app.dark [class*="Dropdown"],
+.dashboard-app.dark [class*="filter"],
+.dashboard-app.dark [class*="Filter"],
+.dashboard-app.dark [class*="summary"],
+.dashboard-app.dark [class*="Summary"],
+.dashboard-app.dark [class*="form"],
+.dashboard-app.dark [class*="Form"] {
+  background-color: #1b1917 !important;
+}
+.dashboard-app.dark [class*="workspace"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="Workspace"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="page"] :is(h1,h2,h3,h4,h5,h6,label,th,td),
+.dashboard-app.dark [class*="Page"] :is(h1,h2,h3,h4,h5,h6,label,th,td) {
+  color: #f1eae3 !important;
+}
+.dashboard-app.dark [class*="workspace"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="Workspace"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="page"] :is(p,small,span,dt,dd),
+.dashboard-app.dark [class*="Page"] :is(p,small,span,dt,dd) {
+  color: #b9ada1 !important;
+}
