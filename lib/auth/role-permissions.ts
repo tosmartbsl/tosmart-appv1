@@ -65,6 +65,10 @@ function getBuiltinRoleCode(role: string): BuiltinRoleCode | null {
   )?.[0] ?? null
 }
 
+export function isSuperAdminRole(role: string): boolean {
+  return getBuiltinRoleCode(role) === 'SUPER_ADMIN'
+}
+
 export function roleHasPermission(role: string, permission: PermissionCode): boolean {
   const roleCode = getBuiltinRoleCode(role)
   if (!roleCode) return false
