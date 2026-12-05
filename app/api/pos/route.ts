@@ -27,6 +27,7 @@ function asSaleView(sale: {
   soldAt: Date
   total: { toString(): string }
   saleStatus: string
+  hiddenAt: Date | null
   cancellation: { reason: string } | null
   cashier: { name: string }
   customer: { name: string; phone: string | null } | null
@@ -43,6 +44,7 @@ function asSaleView(sale: {
     change: payment ? Number(payment.changeAmount) : undefined,
     status: sale.cancellation ? 'Dibatalkan' : sale.saleStatus === 'COMPLETED' ? 'Selesai' : sale.saleStatus,
     cancelled: Boolean(sale.cancellation),
+    hiddenAt: sale.hiddenAt?.toISOString() ?? null,
     cancellationReason: sale.cancellation?.reason,
     customer: sale.customer?.name ?? 'Pelanggan umum',
     customerPhone: sale.customer?.phone ?? '',
@@ -64,6 +66,7 @@ const saleSelect = {
   soldAt: true,
   total: true,
   saleStatus: true,
+  hiddenAt: true,
   cancellation: { select: { reason: true } },
   cashier: { select: { name: true } },
   customer: { select: { name: true, phone: true } },
@@ -91,10 +94,12 @@ function getDateWindow(request: Request) {
 
 export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
-    const actor = await requirePermission(PERMISSIONS.posView)
+    const url = new URL(request.url)
+    const showHidden = url.searchParams.get('hidden') === '1'
+    const actor = showHidden ? await requireSuperAdmin() : await requirePermission(PERMISSIONS.posView)
     const dateWindow = getDateWindow(request)
     const rows = await getPrismaClient().sale.findMany({
-      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, ...(dateWindow ? { soldAt: dateWindow } : {}) },
+      where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, hiddenAt: showHidden ? { not: null } : null, ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
       take: dateWindow ? 5001 : 100,
       select: saleSelect,
