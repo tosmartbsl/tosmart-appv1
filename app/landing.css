@@ -371,3 +371,549 @@
   .tara-hero-copy, .tara-hero-visual { animation: none !important; }
   .tara-dashboard, .tara-preview-wrap:hover .tara-dashboard { transform: none; }
 }
+
+
+/* ── Tosmart landing page: full visual redesign ── */
+.tara-landing-redesign {
+  --tara-ink: #302217;
+  --tara-muted: #77685a;
+  --tara-paper: #fbf7f1;
+  --tara-line: #e9ddcf;
+  --tara-brown: #654326;
+  --tara-caramel: #b8875c;
+  background: #fffdfa;
+}
+.tara-header-redesign {
+  height: 82px;
+  border-bottom-color: #e9dfd4;
+  background: rgba(255, 253, 249, .88);
+  box-shadow: 0 5px 24px rgba(66, 43, 25, .035);
+}
+.tara-header-redesign .tara-brand img { width: 151px; }
+.tara-header-redesign .tara-nav { gap: 42px; margin-right: 58px; }
+.tara-header-redesign .tara-nav a {
+  position: relative;
+  color: #69594b;
+  font-size: 12px;
+  font-weight: 650;
+}
+.tara-header-redesign .tara-nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: -9px;
+  left: 0;
+  height: 2px;
+  border-radius: 3px;
+  background: #a87950;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .25s ease;
+}
+.tara-header-redesign .tara-nav a:hover::after { transform: scaleX(1); }
+.tara-header-redesign .tara-header-cta {
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid #624326;
+  border-radius: 8px;
+  background: #624326;
+  box-shadow: 0 7px 18px rgba(83, 54, 30, .16);
+  font-size: 11px;
+}
+.tara-hero-redesign {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 48px 42px 0;
+  background: linear-gradient(115deg, #fffdf9 0%, #fbf5ed 48%, #f1e3d3 100%);
+}
+.tara-hero-grid {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  opacity: .22;
+  background-image: linear-gradient(rgba(145, 108, 73, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(145, 108, 73, .11) 1px, transparent 1px);
+  background-size: 58px 58px;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+  pointer-events: none;
+}
+.tara-hero-glow {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.tara-hero-glow-one {
+  top: 70px;
+  right: 9%;
+  width: 570px;
+  height: 570px;
+  background: radial-gradient(circle, rgba(222, 192, 160, .42) 0%, rgba(237, 220, 201, .19) 42%, transparent 72%);
+}
+.tara-hero-glow-two {
+  bottom: -300px;
+  left: -180px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(226, 205, 181, .35), transparent 70%);
+}
+.tara-hero-redesign .tara-hero-network {
+  z-index: 0;
+  inset: 30px 0 0 auto;
+  width: 62%;
+  opacity: .48;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 88%, transparent 100%);
+}
+.tara-hero-redesign .tara-hero-network svg {
+  inset: 0 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+.tara-hero-redesign .tara-network-lines {
+  stroke: #9a704b;
+  stroke-width: 1.15;
+  stroke-opacity: .34;
+  stroke-dasharray: 4 10;
+  animation: tara-network-flow 32s linear infinite;
+}
+.tara-hero-redesign .tara-network-nodes { fill: #a87950; fill-opacity: .55; }
+.tara-hero-redesign .tara-network-nodes circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tara-network-pulse 3.8s ease-in-out infinite alternate;
+}
+.tara-hero-redesign .tara-network-nodes circle:nth-child(2n) { animation-delay: -1.2s; }
+.tara-hero-inner-redesign {
+  position: relative;
+  z-index: 2;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  gap: clamp(38px, 5vw, 78px);
+  width: min(100%, 1290px);
+  min-height: 620px;
+}
+.tara-hero-copy-redesign {
+  max-width: 610px;
+  padding: 0 0 46px;
+  animation: tara-copy-rise .85s cubic-bezier(.2,.7,.2,1) both;
+}
+.tara-eyebrow-pill {
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #e8d9c8;
+  border-radius: 99px;
+  background: rgba(255, 252, 247, .78);
+  color: #896342;
+  font-size: 9px;
+  letter-spacing: 1.05px;
+}
+.tara-eyebrow-pill svg { color: #b17e4f; }
+.tara-hero-redesign h1 {
+  max-width: 650px;
+  margin: 26px 0 21px;
+  color: #342419;
+  font-size: clamp(48px, 4.7vw, 68px);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -3.8px;
+}
+.tara-hero-redesign h1 span {
+  background: linear-gradient(100deg, #8c5d39 4%, #bd936a 52%, #765033 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.tara-hero-copy-redesign > p {
+  max-width: 490px;
+  color: #78695b;
+  font-size: 14px;
+  line-height: 1.95;
+}
+.tara-hero-actions-redesign { gap: 17px; margin-top: 32px; }
+.tara-hero-actions-redesign .tara-button {
+  min-height: 53px;
+  padding: 0 21px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.tara-hero-actions-redesign .tara-button-primary {
+  background: linear-gradient(110deg, #684729, #805a38);
+  box-shadow: 0 12px 26px rgba(91, 59, 32, .2);
+}
+.tara-hero-actions-redesign .tara-button-primary:hover {
+  background: #51351f;
+  box-shadow: 0 15px 30px rgba(91, 59, 32, .25);
+  transform: translateY(-2px);
+}
+.tara-hero-actions-redesign .tara-button-quiet {
+  border: 1px solid #e4d5c5;
+  background: rgba(255, 252, 247, .56);
+  color: #6a5039 !important;
+}
+.tara-hero-actions-redesign .tara-button-quiet:hover {
+  border-color: #c9aa8a;
+  background: #fffaf4;
+}
+.tara-hero-proof {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 43px;
+}
+.tara-proof-icon { display: flex; align-items: center; padding-left: 5px; }
+.tara-proof-icon span {
+  width: 27px;
+  height: 27px;
+  margin-left: -5px;
+  border: 2px solid #fbf5ed;
+  border-radius: 50%;
+  background: #d7b99b;
+}
+.tara-proof-icon span:nth-child(2) { background: #a77a54; }
+.tara-proof-icon span:nth-child(3) { background: #ead8c4; }
+.tara-hero-proof > span:last-child { display: grid; gap: 4px; }
+.tara-hero-proof b { color: #594533; font-size: 10px; font-weight: 700; }
+.tara-hero-proof small { color: #9a8978; font-size: 9px; }
+.tara-hero-visual-redesign {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 8px 52px;
+  animation: tara-visual-rise 1s .12s cubic-bezier(.2,.7,.2,1) both;
+}
+.tara-visual-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 13px 14px;
+  color: #8a725c;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.65px;
+}
+.tara-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8a9a6a;
+  box-shadow: 0 0 0 4px rgba(138, 154, 106, .15);
+  animation: tara-live-pulse 2s ease-in-out infinite;
+}
+.tara-visual-frame {
+  position: relative;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255,255,255,.76), rgba(246,235,222,.58));
+  box-shadow: 0 34px 85px rgba(77, 49, 26, .14), inset 0 1px 0 #fff;
+  backdrop-filter: blur(12px);
+}
+.tara-visual-frame::before {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(170, 132, 96, .13);
+  border-radius: 14px;
+  content: "";
+  pointer-events: none;
+}
+.tara-visual-frame-glow {
+  position: absolute;
+  top: 12%;
+  right: 7%;
+  width: 45%;
+  height: 50%;
+  border-radius: 50%;
+  background: rgba(206, 174, 141, .18);
+  filter: blur(38px);
+}
+.tara-visual-frame .tara-preview-wrap {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.tara-visual-frame .tara-preview-orbit { display: none; }
+.tara-visual-frame .tara-dashboard {
+  min-height: 455px;
+  grid-template-columns: 150px minmax(0, 1fr);
+  border-color: #e8ded4;
+  border-radius: 11px;
+  box-shadow: 0 14px 38px rgba(64, 43, 26, .1);
+  transform: perspective(1400px) rotateY(-4deg) rotateX(1deg);
+  transform-origin: center;
+  transition: transform .5s ease, box-shadow .5s ease;
+}
+.tara-visual-frame:hover .tara-dashboard {
+  transform: perspective(1400px) rotateY(0) rotateX(0) translateY(-4px);
+  box-shadow: 0 22px 50px rgba(64, 43, 26, .14);
+}
+.tara-visual-frame .tara-dashboard-content { padding: 19px 21px 16px; }
+.tara-visual-frame .tara-dashboard-heading h2 { font-size: 19px; }
+.tara-visual-frame .tara-stat-card { padding: 12px 10px; }
+.tara-visual-frame .tara-stat-card > span { font-size: 8px; }
+.tara-visual-frame .tara-stat-card > b { font-size: 14px; }
+.tara-visual-frame .tara-chart-area { height: 115px; }
+.tara-visual-frame .tara-preview-caption { font-size: 7px; }
+.tara-floating-chip {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid rgba(232, 219, 204, .95);
+  border-radius: 10px;
+  background: rgba(255, 253, 249, .94);
+  box-shadow: 0 15px 38px rgba(67, 43, 23, .13);
+  backdrop-filter: blur(12px);
+}
+.tara-floating-chip > span:last-child { display: grid; gap: 4px; }
+.tara-floating-chip small { color: #a08d7b; font-size: 7px; font-weight: 800; letter-spacing: .9px; }
+.tara-floating-chip b { color: #55402d; font-size: 9px; }
+.tara-floating-chip-top { top: 2px; right: -12px; animation: tara-chip-float 5s ease-in-out infinite; }
+.tara-floating-chip-bottom { bottom: 18px; left: -23px; animation: tara-chip-float 5.8s -2s ease-in-out infinite; }
+.tara-chip-icon, .tara-chip-check {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1e7db;
+  color: #805b3c;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tara-chip-check { background: #edf0e7; color: #71805c; font-size: 15px; }
+.tara-hero-bottom-redesign {
+  position: relative;
+  z-index: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(100%, 1290px);
+  padding: 22px 0 24px;
+  margin-top: 0;
+  border-top-color: rgba(155, 123, 91, .2);
+}
+.tara-hero-bottom-redesign .tara-modules-label {
+  color: #a18d79;
+  font-size: 8px;
+  letter-spacing: 1.25px;
+}
+.tara-hero-bottom-redesign > span:not(.tara-modules-label) {
+  color: #796957;
+  font-size: 9px;
+  letter-spacing: 1.25px;
+}
+.tara-hero-bottom-redesign i { background: #a87950; box-shadow: 0 0 0 3px rgba(168, 121, 80, .12); }
+.tara-hero-scroll {
+  position: absolute;
+  right: 17px;
+  bottom: 135px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a18d79;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 1.4px;
+  writing-mode: vertical-rl;
+}
+.tara-hero-scroll span { width: 1px; height: 35px; background: linear-gradient(#b18a65, transparent); }
+.tara-features-section {
+  position: relative;
+  padding: 112px 36px 120px;
+  background: linear-gradient(180deg, #fffdfa 0%, #faf5ee 100%);
+}
+.tara-section-heading { margin-bottom: 52px; }
+.tara-section-heading .tara-eyebrow,
+.tara-workflow-intro .tara-eyebrow {
+  padding: 8px 12px;
+  border: 1px solid #ebdfd2;
+  border-radius: 99px;
+  background: #fffaf4;
+  color: #956d49;
+  font-size: 8px;
+  letter-spacing: 1.3px;
+}
+.tara-section-heading h2, .tara-story-copy h2, .tara-workflow-intro h2 {
+  color: #35261b;
+  font-size: clamp(36px, 4.3vw, 52px);
+  font-weight: 620;
+  letter-spacing: -2.4px;
+}
+.tara-section-heading p, .tara-story-copy > p, .tara-workflow-intro > p {
+  color: #817264;
+  font-size: 13px;
+}
+.tara-feature-grid { gap: 16px; }
+.tara-feature-card {
+  min-height: 245px;
+  padding: 24px 22px 19px;
+  border: 1px solid #ebdfd3;
+  border-radius: 12px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 9px 28px rgba(71, 47, 27, .035);
+  transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .35s, box-shadow .35s;
+}
+.tara-feature-card:hover {
+  transform: translateY(-7px);
+  border-color: #d6bea5;
+  box-shadow: 0 20px 42px rgba(71, 47, 27, .09);
+}
+.tara-feature-icon { width: 45px; height: 45px; border-radius: 11px; background: #f4eadf; color: #805a3a; }
+.tara-feature-top > span:last-child { color: #aa9279; font-size: 8px; letter-spacing: 1px; }
+.tara-feature-card h3 { margin-top: 29px; color: #473426; font-size: 16px; }
+.tara-feature-card p { color: #857668; font-size: 11px; line-height: 1.85; }
+.tara-feature-arrow { color: #a77c55; }
+.tara-story-section {
+  position: relative;
+  gap: clamp(55px, 8vw, 120px);
+  padding-top: 112px;
+  padding-bottom: 112px;
+  background: #f3e9dd;
+}
+.tara-story-visual {
+  min-height: 450px;
+  border: 8px solid rgba(255,255,255,.6);
+  border-radius: 15px;
+  box-shadow: 0 25px 70px rgba(70, 46, 27, .13);
+}
+.tara-story-image { border-radius: 8px; }
+.tara-story-image-label { top: 22px; left: 22px; border-radius: 8px; }
+.tara-story-note { right: 22px; bottom: 22px; left: 22px; padding: 15px 17px; border-radius: 9px; }
+.tara-story-copy h2 { font-size: clamp(36px, 4vw, 49px); }
+.tara-story-copy > p { font-size: 13px; line-height: 1.9; }
+.tara-story-copy ul { gap: 17px; }
+.tara-story-copy li { font-size: 11px; }
+.tara-story-copy li > span { width: 30px; height: 30px; background: #e8d8c7; }
+.tara-text-link { font-size: 11px; }
+.tara-workflow-section { padding: 112px 36px 120px; background: #fffdfa; }
+.tara-steps-grid { gap: 18px; }
+.tara-step-card {
+  min-height: 190px;
+  padding: 25px 24px;
+  border-color: #ebdfd3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(71, 47, 27, .035);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.tara-step-card:hover { transform: translateY(-5px); box-shadow: 0 18px 38px rgba(71, 47, 27, .08); }
+.tara-step-number { color: #a87950; font-size: 12px; }
+.tara-step-card h3 { color: #473426; font-size: 16px; }
+.tara-step-card p { color: #857668; font-size: 11px; line-height: 1.85; }
+.tara-closing-section {
+  min-height: 390px;
+  background: radial-gradient(ellipse at 50% 0%, #806044 0%, #523a29 52%, #3e2c20 100%);
+}
+.tara-closing-content h2 { font-size: clamp(36px, 4.2vw, 51px); letter-spacing: -2px; }
+.tara-closing-content p { font-size: 12px; }
+.tara-button-light { min-height: 48px; padding: 0 20px; border-radius: 8px; font-size: 11px; }
+.tara-footer { min-height: 100px; background: #fbf7f1; }
+@keyframes tara-network-flow { to { stroke-dashoffset: -112; transform: translate3d(-9px, 7px, 0); } }
+@keyframes tara-network-pulse { from { opacity: .35; transform: scale(.72); } to { opacity: .95; transform: scale(1.38); } }
+@keyframes tara-copy-rise { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes tara-visual-rise { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.975); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes tara-chip-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes tara-live-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(138,154,106,.14); } 50% { box-shadow: 0 0 0 7px rgba(138,154,106,.04); } }
+@media (max-width: 1100px) {
+  .tara-hero-inner-redesign { gap: 30px; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .tara-hero-redesign h1 { font-size: clamp(43px, 5vw, 57px); letter-spacing: -3px; }
+  .tara-visual-frame { padding: 11px; }
+  .tara-visual-frame .tara-dashboard { grid-template-columns: 125px minmax(0, 1fr); min-height: 415px; }
+  .tara-floating-chip-top { right: -5px; }
+}
+@media (max-width: 900px) {
+  .tara-hero-redesign { padding: 45px 28px 0; }
+  .tara-hero-inner-redesign { grid-template-columns: 1fr; gap: 16px; min-height: 0; }
+  .tara-hero-copy-redesign { max-width: 700px; padding-bottom: 8px; }
+  .tara-hero-redesign h1 { max-width: 720px; font-size: clamp(48px, 7vw, 66px); }
+  .tara-hero-copy-redesign > p { max-width: 620px; }
+  .tara-hero-visual-redesign { width: min(100%, 720px); padding-top: 28px; }
+  .tara-visual-frame .tara-dashboard { min-height: 430px; }
+  .tara-hero-scroll { display: none; }
+  .tara-hero-bottom-redesign { flex-wrap: wrap; justify-content: center; }
+  .tara-story-section { gap: 42px; }
+}
+@media (max-width: 760px) {
+  .tara-header-redesign { height: 70px; }
+  .tara-header-redesign .tara-header-inner { width: calc(100% - 36px); }
+  .tara-header-redesign .tara-brand img { width: 126px; }
+  .tara-header-redesign .tara-header-cta { min-height: 39px; padding: 0 12px; font-size: 10px; }
+  .tara-hero-redesign { padding: 38px 20px 0; }
+  .tara-hero-grid { background-size: 38px 38px; opacity: .15; }
+  .tara-hero-redesign .tara-hero-network { width: 100%; opacity: .24; }
+  .tara-hero-redesign h1 { margin: 21px 0 15px; font-size: clamp(42px, 10vw, 58px); line-height: 1.07; letter-spacing: -2.8px; }
+  .tara-hero-copy-redesign > p { font-size: 12px; line-height: 1.85; }
+  .tara-eyebrow-pill { max-width: 100%; padding: 8px 10px; font-size: 7px; letter-spacing: .75px; }
+  .tara-hero-actions-redesign { gap: 8px; margin-top: 23px; }
+  .tara-hero-actions-redesign .tara-button { min-height: 46px; padding: 0 13px; font-size: 10px; }
+  .tara-hero-proof { margin-top: 25px; }
+  .tara-hero-visual-redesign { padding: 25px 0 36px; }
+  .tara-visual-kicker { margin-left: 7px; font-size: 7px; }
+  .tara-visual-frame { padding: 7px; border-radius: 13px; }
+  .tara-visual-frame::before { inset: 4px; border-radius: 10px; }
+  .tara-visual-frame .tara-dashboard { grid-template-columns: 90px minmax(0, 1fr); min-height: 0; transform: none; }
+  .tara-visual-frame .tara-dashboard-sidebar { padding: 11px 6px; }
+  .tara-visual-frame .tara-dashboard-brand { gap: 5px; margin-bottom: 14px; font-size: 9px; }
+  .tara-visual-frame .tara-dashboard-mark { width: 21px; height: 21px; }
+  .tara-visual-frame .tara-dashboard-nav { gap: 5px; padding: 0 4px; font-size: 6px; }
+  .tara-visual-frame .tara-dashboard-nav svg { width: 11px; }
+  .tara-visual-frame .tara-dashboard-content { padding: 10px 8px; }
+  .tara-visual-frame .tara-dashboard-heading { margin-top: 10px; }
+  .tara-visual-frame .tara-dashboard-heading h2 { font-size: 12px; }
+  .tara-visual-frame .tara-dashboard-heading p { font-size: 6px; }
+  .tara-visual-frame .tara-stat-grid { gap: 4px; margin-top: 9px; }
+  .tara-visual-frame .tara-stat-card { gap: 4px; padding: 6px 5px; }
+  .tara-visual-frame .tara-stat-card > span { font-size: 5px; }
+  .tara-visual-frame .tara-stat-card > b { font-size: 8px; }
+  .tara-visual-frame .tara-stat-card > small { font-size: 5px; }
+  .tara-visual-frame .tara-chart-card { padding: 8px 7px; margin-top: 7px; }
+  .tara-visual-frame .tara-chart-area { height: 65px; margin-top: 8px; }
+  .tara-visual-frame .tara-stock-row { padding: 6px; margin-top: 6px; }
+  .tara-visual-frame .tara-preview-caption { padding-top: 6px; font-size: 5px; }
+  .tara-floating-chip { gap: 7px; padding: 8px 10px; border-radius: 8px; }
+  .tara-floating-chip-top { top: 7px; right: -5px; }
+  .tara-floating-chip-bottom { bottom: 10px; left: -5px; }
+  .tara-chip-icon, .tara-chip-check { width: 25px; height: 25px; font-size: 13px; }
+  .tara-floating-chip small { font-size: 5px; }
+  .tara-floating-chip b { font-size: 7px; }
+  .tara-hero-bottom-redesign { justify-content: flex-start; gap: 12px 18px; padding: 16px 0 18px; }
+  .tara-hero-bottom-redesign .tara-modules-label { width: 100%; font-size: 7px; }
+  .tara-hero-bottom-redesign > span:not(.tara-modules-label) { font-size: 7px; }
+  .tara-features-section, .tara-workflow-section { padding: 78px 20px; }
+  .tara-section-heading { margin-bottom: 31px; }
+  .tara-section-heading h2, .tara-story-copy h2, .tara-workflow-intro h2 { font-size: clamp(31px, 8vw, 42px); letter-spacing: -1.8px; }
+  .tara-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .tara-feature-card { min-height: 205px; padding: 15px 13px; }
+  .tara-feature-card h3 { margin-top: 20px; font-size: 12px; }
+  .tara-feature-card p { font-size: 9px; }
+  .tara-story-section { grid-template-columns: 1fr; gap: 31px; padding: 74px 20px; }
+  .tara-story-visual { min-height: min(72vw, 390px); border-width: 5px; }
+  .tara-story-copy > p { font-size: 11px; }
+  .tara-steps-grid { grid-template-columns: 1fr; gap: 10px; }
+  .tara-step-card { min-height: 0; padding: 18px; }
+  .tara-step-card h3 { margin-top: 17px; font-size: 13px; }
+  .tara-step-card p { font-size: 10px; }
+  .tara-closing-section { min-height: 330px; padding: 55px 20px; }
+  .tara-closing-content h2 { font-size: clamp(31px, 8vw, 41px); }
+  .tara-footer { padding: 22px 20px; }
+}
+@media (max-width: 390px) {
+  .tara-hero-redesign { padding-right: 15px; padding-left: 15px; }
+  .tara-hero-redesign h1 { font-size: 40px; letter-spacing: -2.4px; }
+  .tara-hero-actions-redesign { align-items: flex-start; flex-direction: column; }
+  .tara-hero-actions-redesign .tara-button-quiet { padding-left: 0; border-color: transparent; background: transparent; }
+  .tara-visual-frame .tara-dashboard { grid-template-columns: 78px minmax(0, 1fr); }
+  .tara-floating-chip-bottom { left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tara-hero-redesign *, .tara-hero-redesign *::before, .tara-hero-redesign *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .tara-visual-frame .tara-dashboard { transform: none; }
+}
