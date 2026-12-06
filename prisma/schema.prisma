@@ -562,6 +562,7 @@ model Sale {
   discountTotal     Decimal            @default(0) @map("discount_total") @db.Decimal(18, 2)
   taxTotal          Decimal            @default(0) @map("tax_total") @db.Decimal(18, 2)
   total             Decimal            @db.Decimal(18, 2)
+  cashRoundingAmount Decimal            @default(0) @map("cash_rounding_amount") @db.Decimal(18, 2)
   soldAt            DateTime           @default(now()) @map("sold_at") @db.Timestamptz(6)
   idempotencyKey    String?            @map("idempotency_key") @db.VarChar(160)
   hiddenAt          DateTime?          @map("hidden_at") @db.Timestamptz(6)
