@@ -275,7 +275,7 @@ export async function POST(request: Request): Promise<Response> {
 export async function PATCH(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
     assertSameOrigin(request)
-    const actor = await requireSuperAdmin()
+    const actor = await requirePermission(PERMISSIONS.posCancel)
     const input = await parseJsonBody(request, cancelSaleSchema)
     const prisma = getPrismaClient()
 
