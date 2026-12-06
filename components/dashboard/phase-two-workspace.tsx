@@ -213,41 +213,45 @@ export default function PhaseTwoWorkspace() {
       tell('Nomor WhatsApp belum valid. Gunakan nomor Indonesia seperti 08xxxxxxxxxx atau +628xxxxxxxxxx.')
       return
     }
+
     const subtotal = receipt.items.reduce((sum, item) => sum + item.product.price * item.qty, 0)
     const message = [
-      '🧾 TOSMART RECEIPT',
-      '✅ PEMBAYARAN BERHASIL DITERIMA',
-      'Terima kasih! Transaksi Anda telah berhasil diproses.',
+      '*TOSMART*',
+      '*STRUK PEMBAYARAN*',
       '',
-      '━━━━━━━━━━━━━━━━━━━━',
-      '📋 DETAIL TRANSAKSI',
-      '━━━━━━━━━━━━━━━━━━━━',
-      `🧾 Invoice      : ${receipt.invoice}`,
-      `📅 Tanggal      : ${new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`,
-      `👤 Pelanggan    : ${receipt.customerName}`,
-      `💳 Pembayaran   : ${receipt.payment}`,
+      '*PEMBAYARAN BERHASIL DITERIMA*',
+      'Terima kasih. Transaksi Anda telah berhasil diproses.',
       '',
-      '━━━━━━━━━━━━━━━━━━━━',
-      '🛒 RINCIAN PESANAN',
-      '━━━━━━━━━━━━━━━━━━━━',
+      '----------------------------------------',
+      '*DETAIL TRANSAKSI*',
+      '----------------------------------------',
+      `Nomor transaksi : ${receipt.invoice}`,
+      `Tanggal         : ${new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`,
+      `Pelanggan       : ${receipt.customerName}`,
+      `Metode bayar    : ${receipt.payment}`,
+      '',
+      '----------------------------------------',
+      '*RINCIAN PESANAN*',
+      '----------------------------------------',
       ...receipt.items.flatMap(({ product, qty }) => [
-        `☕ ${product.name}`,
-        `   ${qty} x ${currency(product.price)} = ${currency(product.price * qty)}`
+        `* ${product.name}`,
+        `  ${qty} x ${currency(product.price)} = ${currency(product.price * qty)}`
       ]),
       '',
-      '━━━━━━━━━━━━━━━━━━━━',
-      `Subtotal       : ${currency(subtotal)}`,
+      '----------------------------------------',
+      `Subtotal                 : ${currency(subtotal)}`,
+      ...(receipt.cashRoundingAmount > 0 ? [`Pembulatan tunai          : ${currency(receipt.cashRoundingAmount)}`] : []),
       '',
-      '💰 TOTAL PEMBAYARAN DITERIMA',
-      currency(receipt.total),
-      '━━━━━━━━━━━━━━━━━━━━',
+      '*TOTAL PEMBAYARAN DITERIMA*',
+      `*${currency(receipt.total)}*`,
+      '----------------------------------------',
       '',
-      '🙏 Terima kasih telah berbelanja!',
+      'Terima kasih telah berbelanja di Tosmart.',
       'Kami senang dapat melayani Anda.',
       '',
-      '✨ TOSMART',
+      '*TOSMART*',
       'Smart Shopping, Happy Living!',
-      'Sampai jumpa di kunjungan berikutnya. 👋'
+      'Sampai jumpa pada kunjungan berikutnya.'
     ].join('\\n')
     const whatsappUrl = new URL(`https://wa.me/${phone}`)
     whatsappUrl.searchParams.set('text', message)
