@@ -215,36 +215,41 @@ export default function PhaseTwoWorkspace() {
     }
     const subtotal = receipt.items.reduce((sum, item) => sum + item.product.price * item.qty, 0)
     const message = [
-      `\u{1F44B} Hai, ${receipt.customerName}!`,
-      'Terima kasih sudah berbelanja di Tosmart \u{1F49A}\u{1F6CD}\uFE0F',
+      'TOSMART',
+      'STRUK TRANSAKSI DIGITAL',
       '',
-      '━━━━━━━━━━━━━━━━━━━━',
-      '\u{1F9FE} DETAIL TRANSAKSI',
-      '━━━━━━━━━━━━━━━━━━━━',
-      `\u{1F516} No. Invoice : ${receipt.invoice}`,
-      `\u{1F4C5} Tanggal     : ${new Date(receipt.date).toLocaleString('id-ID')}`,
-      `\u{1F4B3} Pembayaran  : ${receipt.payment}`,
+      'PEMBAYARAN BERHASIL DITERIMA',
+      'Transaksi Anda telah berhasil diproses.',
       '',
-      '────────────────────',
-      '\u{1F6D2} RINCIAN BELANJA',
-      '────────────────────',
+      '────────────────────────',
+      'INFORMASI TRANSAKSI',
+      '────────────────────────',
+      `No. Invoice    : ${receipt.invoice}`,
+      `Tanggal        : ${new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`,
+      `Nama Pembeli   : ${receipt.customerName}`,
+      `Pembayaran     : ${receipt.payment}`,
+      '',
+      '────────────────────────',
+      'RINCIAN PEMBELIAN',
+      '────────────────────────',
       ...receipt.items.flatMap(({ product, qty }) => [
-        `• ${product.name} × ${qty}`,
-        `  ${currency(product.price)} × ${qty} = ${currency(product.price * qty)}`
+        product.name,
+        `  ${qty} x ${currency(product.price)} = ${currency(product.price * qty)}`
       ]),
       '',
-      '────────────────────',
-      `Subtotal             : ${currency(subtotal)}`,
-      ...(receipt.cashRoundingAmount ? [`Pendapatan pembulatan : ${currency(receipt.cashRoundingAmount)}`] : []),
+      '────────────────────────',
+      `Subtotal       : ${currency(subtotal)}`,
       '',
-      `\u{1F4B0} TOTAL DIBAYAR      : ${currency(receipt.total)}`,
-      '━━━━━━━━━━━━━━━━━━━━',
+      'TOTAL PEMBAYARAN DITERIMA',
+      currency(receipt.total),
+      '────────────────────────',
       '',
-      '\u{1F49A} TERIMA KASIH!',
-      'Semoga hari Kakak menyenangkan. Kami tunggu kedatangan Kakak berikutnya! \u{1F970}',
+      'Terima kasih telah berbelanja!',
+      'Kami senang dapat melayani Anda.',
       '',
-      '\u2728 Tosmart — Smart Shopping, Happy Living! \u2728',
-      '━━━━━━━━━━━━━━━━━━━━'
+      'TOSMART',
+      'Smart Shopping, Happy Living!',
+      'Sampai jumpa di kunjungan berikutnya.'
     ].join('\n')
     const whatsappUrl = new URL(`https://wa.me/${phone}`)
     whatsappUrl.searchParams.set('text', message)
@@ -275,7 +280,7 @@ export default function PhaseTwoWorkspace() {
         {canViewPosHistory && <a className="pos-readonly-history-link" href="#pos-history-title">Buka riwayat transaksi <ArrowRight size={15}/></a>}
       </aside>}</div> : isCatalog ? <CatalogManager categories={categories} products={products} units={units} tell={tell} canManage={canManageCatalog} saveMasterRecord={saveMasterRecord} deleteMasterRecord={deleteMasterRecord}/> : <><div className="product-summary"><div><span>Total produk aktif</span><b>{products.filter(p=>p.status).length}</b></div><div><span>Perlu restock</span><b>{products.filter(p=>p.stock<=p.min).length}</b></div><div data-testid="inventory-value-tosco"><span>Nilai persediaan Tosco</span><b>{currency(products.filter(p=>p.category === TOSCO_CATEGORY).reduce((sum,p)=>sum+p.stock*p.cost,0))}</b></div><div data-testid="inventory-value-tosmart"><span>Nilai persediaan Tosmart</span><b>{currency(products.filter(p=>p.category !== TOSCO_CATEGORY).reduce((sum,p)=>sum+p.stock*p.cost,0))}</b></div></div><div className="panel product-table-panel"><div className="product-toolbar"><label className="product-search"><Search size={16}/><input placeholder="Cari nama atau SKU produk…" value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter kategori" value={category} onChange={e=>setCategory(e.target.value)}><option>Semua produk</option>{categories.map(c=><option key={c}>{c}</option>)}</select><Link href="/catalog" className="master-link"><Tag size={15}/> Kategori</Link></div><div className="table-scroll"><table className="product-table"><thead><tr><th>PRODUK</th><th>SKU</th><th>KATEGORI</th><th>HARGA JUAL</th><th>HPP</th><th>STOK</th><th>STATUS</th><th/></tr></thead><tbody>{visible.filter(p=>category==='Semua produk'||p.category===category).map(p=><tr key={p.id}><td><span className="table-product"><i className={`mini-product ${p.color}`}><Package size={16}/></i><span><b>{p.name}</b><small>Satuan: {p.unit}</small></span></span></td><td>{p.sku}</td><td>{p.category}</td><td><b>{currency(p.price)}</b></td><td>{currency(p.cost)}</td><td><span className={p.stock<=p.min?'stock-pill low':'stock-pill'}>{p.stock} unit</span></td><td><span className={isInventory && p.stock<=p.min?'stock-pill low':'status-pill'}>{isInventory ? p.stock<=p.min?'Perlu restock':'Stok aman' : 'Aktif'}</span></td><td>{canManageProducts && <div className="table-actions"><button onClick={()=>openForm(p)}>Edit</button><button onClick={()=>{if(window.confirm(`Hapus ${p.name}?`)){void deleteProduct(p.id).then(()=>tell('Produk dihapus.')).catch(error=>tell(error instanceof Error?error.message:'Produk gagal dihapus.'))}}}>Hapus</button></div>}</td></tr>)}</tbody></table>{visible.length===0&&<div className="table-empty">Produk tidak ditemukan. Coba kata kunci lain.</div>}</div><div className="table-bottom">Menampilkan {visible.filter(p=>category==='Semua produk'||p.category===category).length} produk <span>Data tersimpan di database toko</span></div></div></>}
     {isPos && canViewPosHistory && <PosTransactionHistory sales={sales} products={products} canCancel={canCancelPos} onCancel={cancelSale} isSuperAdmin={isSuperAdmin} hiddenSales={hiddenSalesData?.sales ?? []} onHide={isSuperAdmin ? hidePosSale : undefined} />}
-    {receipt&&<div className="phase-modal-backdrop receipt-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setReceipt(null)}}><section className="phase-modal receipt-modal" aria-labelledby="receipt-title" role="dialog" aria-modal="true"><div className="receipt-brand"><span className="receipt-brand-mark">T</span><span><b>Tosmart</b><small>STRUK TRANSAKSI</small></span></div><div className="receipt-success"><span><Check size={22}/></span><h2 id="receipt-title">Pembayaran berhasil</h2><p>Terima kasih sudah berbelanja di Tosmart.</p></div><div className="receipt-meta"><div className="receipt-details-grid"><div className="receipt-detail"><span>Nomor transaksi</span><b>{receipt.invoice}</b></div><div className="receipt-detail"><span>Nama pembeli</span><b>{receipt.customerName}</b></div><div className="receipt-detail"><span>Tanggal transaksi</span><b>{new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</b></div><div className="receipt-detail"><span>Metode pembayaran</span><b>{receipt.payment}</b></div></div><div className="receipt-recipient-card"><label htmlFor="receipt-whatsapp-number"><MessageCircle size={15}/> Nomor WhatsApp penerima</label><input id="receipt-whatsapp-number" type="tel" inputMode="tel" autoComplete="tel" placeholder="Contoh: 081234567890" value={receipt.customerPhone} onChange={event=>setReceipt(current=>current?{...current,customerPhone:event.target.value}:current)}/><small>Pastikan nomor tujuan sudah benar. WhatsApp akan terbuka dengan pesan struk yang siap dikirim.</small></div></div><div className="receipt-items" aria-label="Rincian pesanan">{receipt.items.map(({product,qty})=><div key={product.id}><span><b>{product.name} × {qty}</b><small>{currency(product.price)} per item</small></span><strong>{currency(product.price*qty)}</strong></div>)}</div><div className="receipt-total">{receipt.cashRoundingAmount ? <><span>Pendapatan pembulatan tunai</span><b>{currency(receipt.cashRoundingAmount)}</b></> : null}<span>Total dibayar</span><b>{currency(receipt.total)}</b></div><div className="phase-modal-actions receipt-actions"><button type="button" onClick={()=>setReceipt(null)}>Tutup</button><button type="button" className="receipt-whatsapp-button" onClick={sendReceiptToWhatsApp}><MessageCircle size={15}/> Kirim ke WhatsApp</button><button type="button" className="export-button" onClick={()=>window.print()}><Printer size={15}/> Cetak struk</button></div></section></div>}
+    {receipt&&<div className="phase-modal-backdrop receipt-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setReceipt(null)}}><section className="phase-modal receipt-modal" aria-labelledby="receipt-title" role="dialog" aria-modal="true"><div className="receipt-brand"><span className="receipt-brand-mark">T</span><span><b>Tosmart</b><small>STRUK TRANSAKSI</small></span></div><div className="receipt-success"><span><Check size={22}/></span><h2 id="receipt-title">Pembayaran berhasil</h2><p>Terima kasih sudah berbelanja di Tosmart.</p></div><div className="receipt-meta"><div className="receipt-details-grid"><div className="receipt-detail"><span>Nomor transaksi</span><b>{receipt.invoice}</b></div><div className="receipt-detail"><span>Nama pembeli</span><b>{receipt.customerName}</b></div><div className="receipt-detail"><span>Tanggal transaksi</span><b>{new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</b></div><div className="receipt-detail"><span>Metode pembayaran</span><b>{receipt.payment}</b></div></div><div className="receipt-recipient-card"><label htmlFor="receipt-whatsapp-number"><MessageCircle size={15}/> Nomor WhatsApp penerima</label><input id="receipt-whatsapp-number" type="tel" inputMode="tel" autoComplete="tel" placeholder="Contoh: 081234567890" value={receipt.customerPhone} onChange={event=>setReceipt(current=>current?{...current,customerPhone:event.target.value}:current)}/><small>Pastikan nomor tujuan sudah benar. WhatsApp akan terbuka dengan pesan struk yang siap dikirim.</small></div></div><div className="receipt-items" aria-label="Rincian pesanan">{receipt.items.map(({product,qty})=><div key={product.id}><span><b>{product.name} × {qty}</b><small>{currency(product.price)} per item</small></span><strong>{currency(product.price*qty)}</strong></div>)}</div><div className="receipt-total"><span>Total pembayaran diterima</span><b>{currency(receipt.total)}</b></div><div className="phase-modal-actions receipt-actions"><button type="button" onClick={()=>setReceipt(null)}>Tutup</button><button type="button" className="receipt-whatsapp-button" onClick={sendReceiptToWhatsApp}><MessageCircle size={15}/> Kirim ke WhatsApp</button><button type="button" className="export-button" onClick={()=>window.print()}><Printer size={15}/> Cetak struk</button></div></section></div>}
     {notice&&<div className="phase-toast" role="status"><Check size={16}/>{notice}</div>}
     {modal&&<div className="phase-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><form className="phase-modal product-modal" onSubmit={saveProduct}><div className="phase-modal-head"><div><h2>{editing?'Edit produk':'Tambah produk'}</h2><p>Informasi produk dan persediaan</p></div><button type="button" aria-label="Tutup" onClick={()=>setModal(false)}><X size={18}/></button></div><div className="phase-form-grid"><label>Nama produk<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>SKU<input required value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})}/></label><label>Kategori<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Satuan dasar (stok &amp; penjualan)<select disabled={Boolean(editing)} required value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}>{[...new Set([...units, ...(form.unit && !units.includes(form.unit) ? [form.unit] : [])])].map(unit=><option key={unit} value={unit}>{units.includes(unit) ? unit : `${unit} (satuan saat ini)`}</option>)}</select><small className="product-field-help">Stok, HPP, dan harga POS memakai satuan ini.{editing ? ' Satuan dasar dikunci setelah produk dibuat.' : ''}</small></label><fieldset className="product-unit-config full-field"><legend>Kemasan pembelian</legend><p>Atur ukuran kemasan untuk produk ini, misalnya 1 slop = 10 bungkus.</p><ProductPurchaseUnitsEditor stockUnit={form.unit} units={purchaseUnitDrafts} onChange={setPurchaseUnitDrafts}/></fieldset><label>Harga jual per {form.unit} (Rp)<input type="number" min="1" required value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label><label>{editing ? `HPP rata-rata per ${form.unit} (Rp)` : `HPP awal per ${form.unit} (Rp)`}<input type="number" min="0" step="1" value={form.cost} onChange={e=>setForm({...form,cost:e.target.value})}/>{editing&&<small className="product-field-help">Koreksi ini mengubah nilai pokok seluruh stok. Penerimaan pembelian berikutnya menghitung HPP rata-rata baru.</small>}</label><label>{editing ? `Stok tersedia (${form.unit})` : `Stok awal (${form.unit})`}<input type="number" min="0" required readOnly={Boolean(editing)} value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/>{editing&&<small className="product-field-help">Ubah saldo melalui penerimaan pembelian atau penyesuaian stok agar riwayatnya tercatat.</small>}</label><label>Stok minimum<input type="number" min="0" value={form.min} onChange={e=>setForm({...form,min:e.target.value})}/></label></div><div className="phase-modal-actions"><button type="button" onClick={()=>setModal(false)}>Batal</button><button type="submit" className="export-button"><Check size={15}/> Simpan produk</button></div></form></div>}
   </main></div></div>
