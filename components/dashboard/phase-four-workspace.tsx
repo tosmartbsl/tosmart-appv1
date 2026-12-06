@@ -10,7 +10,7 @@ import { useAuthSession } from '@/components/auth/session-provider'
 type Customer = { id: string; name: string; email: string; phone: string; group: string; points: number; purchases: number; credit: number; active: boolean }
 type Employee = { id: string; name: string; email: string; role: string; shift: string; active: boolean }
 type Expense = { id: string; title: string; category: string; amount: number; date: string; method: string }
-type ProfitLossSaleItem = SaleItem & { hpp?: number; returnedQuantity?: number }
+type ProfitLossSaleItem = SaleItem & { hpp?: number; returnedQuantity?: number; returnedRestockedQuantity?: number }
 type SaleItem = { name?: string; sku?: string; quantity?: number; price?: number; category?: string; hpp?: number; returnedQuantity?: number }
 type Sale = { invoice: string; date: string; total: number; subtotal?: number; discountTotal?: number; taxTotal?: number; cashRoundingAmount?: number; payment: string; customer?: string; cashier?: string; status?: string; cancelled?: boolean; items?: SaleItem[] }
 type ClassifiedSale = { sale: Sale; toscoTotal: number; nonToscoTotal: number; toscoQuantity: number; nonToscoQuantity: number; hasTosco: boolean; hasNonTosco: boolean }
@@ -179,7 +179,7 @@ export default function PhaseFourWorkspace() {
   const reportGrossSales = reportSales.reduce((sum, sale) => sum + (Number(sale.subtotal) || Math.max(0, (Number(sale.total) || 0) - (Number(sale.cashRoundingAmount) || 0) - (Number(sale.taxTotal) || 0))), 0)
   const reportDiscounts = reportSales.reduce((sum, sale) => sum + (Number(sale.discountTotal) || 0), 0)
   const reportReturns = reportSales.reduce((sum, sale) => sum + (sale.items || []).reduce((itemSum, item) => itemSum + (Number(item.price) || 0) * (Number(item.returnedQuantity) || 0), 0), 0)
-  const reportHpp = reportSales.reduce((sum, sale) => sum + (sale.items || []).reduce((itemSum, item) => itemSum + (Number(item.hpp) || 0) * Math.max(0, (Number(item.quantity) || 0) - (Number(item.returnedQuantity) || 0)), 0), 0)
+  const reportHpp = reportSales.reduce((sum, sale) => sum + (sale.items || []).reduce((itemSum, item) => itemSum + (Number(item.hpp) || 0) * Math.max(0, (Number(item.quantity) || 0) - (Number(item.returnedRestockedQuantity) || 0)), 0), 0)
   const reportNetRevenue = reportGrossSales - reportDiscounts - reportReturns + reportTotalCashRounding
   const reportGrossProfit = reportNetRevenue - reportHpp
   const reportOperatingProfit = reportGrossProfit - reportTotalExpense
