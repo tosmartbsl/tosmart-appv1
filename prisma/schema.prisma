@@ -89,6 +89,7 @@ model Store {
   units                   Unit[]
   products                Product[]
   productPurchaseUnits    ProductPurchaseUnit[]
+  productSaleUnits        ProductSaleUnit[]
   warehouses              Warehouse[]
   stockBalances           StockBalance[]
   stockLedger             StockLedger[]
@@ -286,6 +287,7 @@ model Unit {
   store                Store                 @relation(fields: [storeId], references: [id], onDelete: Restrict)
   productsAsBaseUnit   Product[]             @relation("ProductBaseUnit")
   purchaseUnitMappings ProductPurchaseUnit[]
+  saleUnitMappings     ProductSaleUnit[]
 
   @@unique([storeId, id])
   @@unique([storeId, name])
@@ -312,6 +314,7 @@ model Product {
   category           Category                  @relation(fields: [storeId, categoryId], references: [storeId, id], onDelete: Restrict)
   baseUnit           Unit                      @relation("ProductBaseUnit", fields: [storeId, baseUnitId], references: [storeId, id], onDelete: Restrict)
   purchaseUnits      ProductPurchaseUnit[]
+  saleUnits           ProductSaleUnit[]
   stockBalances      StockBalance[]
   stockLedger        StockLedger[]
   adjustmentItems    InventoryAdjustmentItem[]
@@ -345,6 +348,26 @@ model ProductPurchaseUnit {
   @@unique([storeId, productId, unitId])
   @@index([storeId, productId, isActive])
   @@map("product_purchase_units")
+}
+
+model ProductSaleUnit {
+  id           String   @id @default(uuid()) @db.Uuid
+  storeId      String   @map("store_id") @db.Uuid
+  productId    String   @map("product_id") @db.Uuid
+  unitId       String   @map("unit_id") @db.Uuid
+  factorToBase Decimal  @map("factor_to_base") @db.Decimal(18, 6)
+  salePrice    Decimal  @map("sale_price") @db.Decimal(18, 2)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [storeId, productId], references: [storeId, id], onDelete: Restrict)
+  unit    Unit    @relation(fields: [storeId, unitId], references: [storeId, id], onDelete: Restrict)
+
+  @@unique([storeId, id])
+  @@unique([storeId, productId, unitId])
+  @@index([storeId, productId, isActive])
+  @@map("product_sale_units")
 }
 
 model Warehouse {
@@ -619,6 +642,8 @@ model SaleItem {
   nameSnapshot     String  @map("name_snapshot") @db.VarChar(200)
   categorySnapshot String? @map("category_snapshot") @db.VarChar(120)
   quantity         Decimal @db.Decimal(18, 3)
+  conversionFactorSnapshot Decimal @default(1) @map("conversion_factor_snapshot") @db.Decimal(18, 6)
+  quantityBaseUnit Decimal @default(0) @map("quantity_base_unit") @db.Decimal(18, 3)
   unitNameSnapshot String  @map("unit_name_snapshot") @db.VarChar(80)
   unitPrice        Decimal @map("unit_price") @db.Decimal(18, 2)
   hppSnapshot      Decimal @map("hpp_snapshot") @db.Decimal(18, 6)
