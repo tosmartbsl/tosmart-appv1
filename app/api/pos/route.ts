@@ -349,7 +349,7 @@ export async function PATCH(request: Request): Promise<Response> {
             systemQuantity: current,
             countedQuantity: next,
             quantityDelta: quantity,
-            hppSnapshot: item.hppSnapshot,
+            hppSnapshot: Number(item.hppSnapshot) / Number(item.conversionFactorSnapshot),
             note: `Pemulihan stok transaksi ${sale.invoiceNo}`,
           },
           select: { id: true },
