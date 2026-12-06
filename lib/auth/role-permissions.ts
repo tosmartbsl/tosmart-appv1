@@ -35,6 +35,7 @@ export const BUILTIN_ROLE_PERMISSION_MATRIX: Record<BuiltinRoleCode, readonly Pe
     PERMISSIONS.posView,
     PERMISSIONS.posSearch,
     PERMISSIONS.posCheckout,
+    PERMISSIONS.posCancel,
     PERMISSIONS.ordersView,
     PERMISSIONS.productsView,
     PERMISSIONS.inventoryView,
