@@ -24,6 +24,7 @@ const productSchema = z.object({
   min: z.number().finite().nonnegative().max(999999999).refine(value => Math.round(value * 1000) === value * 1000),
   unit: z.string().trim().min(1).max(80),
   purchaseUnits: z.array(z.object({ name: z.string().trim().min(1).max(80), factor: z.number().finite() })).max(20).default([]),
+  saleUnits: z.array(z.object({ name: z.string().trim().min(1).max(80), factor: z.number().finite(), price: z.number().finite().positive().max(999999999999) })).max(20).default([]),
 })
 
 const masterSchema = z.object({ name: z.string().trim().min(1).max(120), kind: z.enum(['category', 'unit']) })
@@ -70,6 +71,7 @@ export async function GET(request: Request): Promise<Response> {
           id: true, name: true, sku: true, salePrice: true, hpp: true, minimumStock: true,
           category: { select: { name: true } }, baseUnit: { select: { name: true } },
           purchaseUnits: { where: { isActive: true }, select: { unit: { select: { name: true } }, factorToBase: true } },
+          saleUnits: { where: { isActive: true }, select: { unit: { select: { name: true } }, factorToBase: true, salePrice: true } },
           stockBalances: { where: { warehouseId }, select: { quantity: true } },
         },
       }),
@@ -90,6 +92,7 @@ export async function GET(request: Request): Promise<Response> {
         color: 'rice',
         unit: product.baseUnit.name,
         purchaseUnits: product.purchaseUnits.map(item => ({ name: item.unit.name, factor: Number(item.factorToBase) })),
+        saleUnits: product.saleUnits.map(item => ({ name: item.unit.name, factor: Number(item.factorToBase), price: Number(item.salePrice) })),
       })),
     })
   })
@@ -122,6 +125,11 @@ export async function POST(request: Request): Promise<Response> {
 
     const convertedUnits = input.purchaseUnits.map(item => ({ ...item, name: item.name.trim() }))
     const normalizedUnits = convertedUnits.map(item => item.name.toLocaleLowerCase('id-ID'))
+    const convertedSaleUnits = input.saleUnits.map(item => ({ ...item, name: item.name.trim() }))
+    const normalizedSaleUnitNames = convertedSaleUnits.map(item => item.name.toLocaleLowerCase('id-ID'))
+    if (convertedSaleUnits.some(item => !isValidUnitConversionFactor(item.factor) || item.name.toLocaleLowerCase('id-ID') === input.unit.toLocaleLowerCase('id-ID')) || new Set(normalizedSaleUnitNames).size !== normalizedSaleUnitNames.length) {
+      throw new ApiError(400, 'INVALID_SALE_UNITS', 'Satuan jual dan faktor konversi harus valid dan unik.')
+    }
     if (convertedUnits.some(item => !isValidUnitConversionFactor(item.factor) || item.name.toLocaleLowerCase('id-ID') === input.unit.toLocaleLowerCase('id-ID')) || new Set(normalizedUnits).size !== normalizedUnits.length) {
       throw new ApiError(400, 'INVALID_PURCHASE_UNITS', 'Satuan kemasan dan faktor konversi harus valid dan unik.')
     }
@@ -137,6 +145,11 @@ export async function POST(request: Request): Promise<Response> {
         if (!unit) throw new ApiError(400, 'UNIT_NOT_FOUND', `Satuan kemasan ${item.name} belum terdaftar.`)
         return { unitId: unit.id, factorToBase: item.factor }
       }))
+      const saleUnitRows = await Promise.all(convertedSaleUnits.map(async item => {
+        const unit = await tx.unit.findFirst({ where: { storeId: actor.storeId, name: item.name, isActive: true }, select: { id: true } })
+        if (!unit) throw new ApiError(400, 'UNIT_NOT_FOUND', `Satuan jual ${item.name} belum terdaftar.`)
+        return { unitId: unit.id, factorToBase: item.factor, salePrice: item.price }
+      }))
       const duplicateSku = await tx.product.findFirst({ where: { storeId: actor.storeId, isActive: true, sku: { equals: input.sku, mode: 'insensitive' }, ...(input.id ? { id: { not: input.id } } : {}) }, select: { id: true } })
       if (duplicateSku) throw new ApiError(409, 'SKU_IN_USE', 'SKU sudah digunakan produk lain.')
 
@@ -150,6 +163,14 @@ export async function POST(request: Request): Promise<Response> {
           select: { id: true },
         })
         await tx.productPurchaseUnit.updateMany({ where: { storeId: actor.storeId, productId: existing.id }, data: { isActive: false } })
+        await tx.productSaleUnit.updateMany({ where: { storeId: actor.storeId, productId: existing.id }, data: { isActive: false } })
+        for (const item of saleUnitRows) {
+          await tx.productSaleUnit.upsert({
+            where: { storeId_productId_unitId: { storeId: actor.storeId, productId: existing.id, unitId: item.unitId } },
+            create: { storeId: actor.storeId, productId: existing.id, ...item },
+            update: { factorToBase: item.factorToBase, salePrice: item.salePrice, isActive: true },
+          })
+        }
         for (const item of purchaseUnitRows) {
           await tx.productPurchaseUnit.upsert({
             where: { storeId_productId_unitId: { storeId: actor.storeId, productId: existing.id, unitId: item.unitId } },
@@ -166,6 +187,7 @@ export async function POST(request: Request): Promise<Response> {
           baseUnitId: baseUnit.id, salePrice: input.price, hpp: input.cost, minimumStock: input.min,
           createdByUserId: actor.id,
           purchaseUnits: { create: purchaseUnitRows.map(item => ({ unitId: item.unitId, factorToBase: item.factorToBase })) },
+          saleUnits: { create: saleUnitRows.map(item => ({ unitId: item.unitId, factorToBase: item.factorToBase, salePrice: item.salePrice })) },
         },
         select: { id: true },
       })
