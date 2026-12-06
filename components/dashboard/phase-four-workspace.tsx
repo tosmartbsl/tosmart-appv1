@@ -6,8 +6,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, Check, ChevronRight, CircleDollarSign, Download, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Users, Wallet, X } from 'lucide-react'
 import { AppSidebar, Topbar } from './dashboard-shell'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
-import { PERMISSIONS } from '@/lib/auth/permission-codes'
-import { roleHasPermission } from '@/lib/auth/role-permissions'
 import { useAuthSession } from '@/components/auth/session-provider'
 type Customer = { id: string; name: string; email: string; phone: string; group: string; points: number; purchases: number; credit: number; active: boolean }
 type Employee = { id: string; name: string; email: string; role: string; shift: string; active: boolean }
@@ -135,7 +133,7 @@ export default function PhaseFourWorkspace() {
   const [expenseForm, setExpenseForm] = useState({ title: '', category: 'Operasional', amount: '', method: 'Tunai' })
   const module = nav.find(item => item.href === pathname)?.label || 'Pelanggan'
   const isReportsPage = pathname === '/reports'
-  const canViewPurchasingReports = roleHasPermission(user?.role ?? '', PERMISSIONS.purchasingView)
+  const canViewPurchasingReports = isReportsPage
   const isFinancePage = pathname === '/finance'
   const transactionRange = isFinancePage ? 'Bulan ini' : range
   const reportWindow = useMemo(() => getReportDateWindow(transactionRange), [transactionRange])
@@ -196,7 +194,7 @@ export default function PhaseFourWorkspace() {
   const addExpense = (event: React.FormEvent) => { event.preventDefault(); const amount = Number(expenseForm.amount); if (!expenseForm.title.trim() || !Number.isFinite(amount) || amount <= 0) { tell('Lengkapi nama dan nominal pengeluaran dengan benar.'); return } setExpenses(current => [{ ...expenseForm, id: `EXP-${Date.now()}`, amount, date: new Date().toISOString() }, ...current]); setExpenseForm({ title: '', category: 'Operasional', amount: '', method: 'Tunai' }); setModal(false); tell('Pengeluaran berhasil dicatat.') }
   const exportCsv = (rows: string[][], filename: string) => { const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n'); const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url) }
     if (!ready || !user) return <div className="app-loading">Menyiapkan Tosmart…</div>
-  if ((isReportsPage && !reportError && (!salesData || !purchasesData)) || (isFinancePage && !salesData && !salesError)) return <div className="app-loading">Memuat transaksi untuk laporan…</div>
+  if ((isReportsPage && !reportError && (!salesData || (canViewPurchasingReports && !purchasesData))) || (isFinancePage && !salesData && !salesError)) return <div className="app-loading">Memuat transaksi untuk laporan…</div>
   if ((isReportsPage || isFinancePage) && reportError) return <div className="app-loading" role="alert"><p>{reportError.message}</p><button type="button" onClick={() => { void mutateSales(); if (isReportsPage) void mutatePurchases() }}>Coba lagi</button></div>
 
   return <div className={`dashboard-app${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
