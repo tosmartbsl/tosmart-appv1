@@ -215,42 +215,40 @@ export default function PhaseTwoWorkspace() {
     }
     const subtotal = receipt.items.reduce((sum, item) => sum + item.product.price * item.qty, 0)
     const message = [
-      'TOSMART',
-      'STRUK TRANSAKSI DIGITAL',
+      '🧾 TOSMART RECEIPT',
+      '✅ PEMBAYARAN BERHASIL DITERIMA',
+      'Terima kasih! Transaksi Anda telah berhasil diproses.',
       '',
-      'PEMBAYARAN BERHASIL DITERIMA',
-      'Transaksi Anda telah berhasil diproses.',
+      '━━━━━━━━━━━━━━━━━━━━',
+      '📋 DETAIL TRANSAKSI',
+      '━━━━━━━━━━━━━━━━━━━━',
+      `🧾 Invoice      : ${receipt.invoice}`,
+      `📅 Tanggal      : ${new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`,
+      `👤 Pelanggan    : ${receipt.customerName}`,
+      `💳 Pembayaran   : ${receipt.payment}`,
       '',
-      '────────────────────────',
-      'INFORMASI TRANSAKSI',
-      '────────────────────────',
-      `No. Invoice    : ${receipt.invoice}`,
-      `Tanggal        : ${new Date(receipt.date).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`,
-      `Nama Pembeli   : ${receipt.customerName}`,
-      `Pembayaran     : ${receipt.payment}`,
-      '',
-      '────────────────────────',
-      'RINCIAN PEMBELIAN',
-      '────────────────────────',
+      '━━━━━━━━━━━━━━━━━━━━',
+      '🛒 RINCIAN PESANAN',
+      '━━━━━━━━━━━━━━━━━━━━',
       ...receipt.items.flatMap(({ product, qty }) => [
-        product.name,
-        `  ${qty} x ${currency(product.price)} = ${currency(product.price * qty)}`
+        `☕ ${product.name}`,
+        `   ${qty} x ${currency(product.price)} = ${currency(product.price * qty)}`
       ]),
       '',
-      '────────────────────────',
+      '━━━━━━━━━━━━━━━━━━━━',
       `Subtotal       : ${currency(subtotal)}`,
       '',
-      'TOTAL PEMBAYARAN DITERIMA',
+      '💰 TOTAL PEMBAYARAN DITERIMA',
       currency(receipt.total),
-      '────────────────────────',
+      '━━━━━━━━━━━━━━━━━━━━',
       '',
-      'Terima kasih telah berbelanja!',
+      '🙏 Terima kasih telah berbelanja!',
       'Kami senang dapat melayani Anda.',
       '',
-      'TOSMART',
+      '✨ TOSMART',
       'Smart Shopping, Happy Living!',
-      'Sampai jumpa di kunjungan berikutnya.'
-    ].join('\n')
+      'Sampai jumpa di kunjungan berikutnya. 👋'
+    ].join('\\n')
     const whatsappUrl = new URL(`https://wa.me/${phone}`)
     whatsappUrl.searchParams.set('text', message)
     window.open(whatsappUrl.toString(), '_blank', 'noopener,noreferrer')
