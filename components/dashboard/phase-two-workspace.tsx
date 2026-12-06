@@ -215,20 +215,37 @@ export default function PhaseTwoWorkspace() {
     }
     const subtotal = receipt.items.reduce((sum, item) => sum + item.product.price * item.qty, 0)
     const message = [
-      `Halo ${receipt.customerName}, berikut struk transaksi Tosmart.`,
-      `No. transaksi: ${receipt.invoice}`,
-      `Tanggal: ${new Date(receipt.date).toLocaleString('id-ID')}`,
+      `👋 Hai, ${receipt.customerName}!`,
+      'Terima kasih sudah berbelanja di Tosmart 💚🛍️',
       '',
-      'Rincian pembelian:',
-      ...receipt.items.map(({ product, qty }) => `• ${product.name} × ${qty}: ${currency(product.price * qty)}`),
+      '━━━━━━━━━━━━━━━━━━━━',
+      '🧾 DETAIL TRANSAKSI',
+      '━━━━━━━━━━━━━━━━━━━━',
+      `🔖 No. Invoice : ${receipt.invoice}`,
+      `📅 Tanggal     : ${new Date(receipt.date).toLocaleString('id-ID')}`,
+      `💳 Pembayaran  : ${receipt.payment}`,
       '',
-      `Subtotal: ${currency(subtotal)}`,
-      ...(receipt.cashRoundingAmount ? [`Pembulatan tunai: ${currency(receipt.cashRoundingAmount)}`] : []),
-      `Total dibayar: ${currency(receipt.total)}`,
-      `Metode pembayaran: ${receipt.payment}`,
+      '────────────────────',
+      '🛒 RINCIAN BELANJA',
+      '────────────────────',
+      ...receipt.items.flatMap(({ product, qty }) => [
+        `• ${product.name} × ${qty}`,
+        `  ${currency(product.price)} × ${qty} = ${currency(product.price * qty)}`
+      ]),
       '',
-      'Terima kasih telah berbelanja di Tosmart!'
-    ].join('\n')
+      '────────────────────',
+      `Subtotal             : ${currency(subtotal)}`,
+      ...(receipt.cashRoundingAmount ? [`Pendapatan pembulatan : ${currency(receipt.cashRoundingAmount)}`] : []),
+      '',
+      `💰 TOTAL DIBAYAR      : ${currency(receipt.total)}`,
+      '━━━━━━━━━━━━━━━━━━━━',
+      '',
+      '💚 TERIMA KASIH!',
+      'Semoga hari Kakak menyenangkan. Kami tunggu kedatangan Kakak berikutnya! 🥰',
+      '',
+      '✨ Tosmart — Smart Shopping, Happy Living! ✨',
+      '━━━━━━━━━━━━━━━━━━━━'
+    ].join('\\n').join('\n')
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
   if (!user || (!catalogData && !catalogError)) return <div className="app-loading">Menyiapkan Tosmart…</div>
