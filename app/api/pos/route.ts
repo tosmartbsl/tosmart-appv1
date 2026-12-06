@@ -13,6 +13,7 @@ const checkoutSchema = z.object({
   items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().finite().positive().max(10000).refine(value => Math.round(value * 1000) === value * 1000) })).min(1).max(100),
   payment: z.enum(['Tunai', 'Kartu', 'QRIS', 'E-Wallet']),
   cashReceived: z.number().finite().nonnegative().max(999999999999).optional(),
+  cashRoundingAccepted: z.boolean().optional().default(false),
   customerName: z.string().trim().max(180).optional().default(''),
   customerPhone: z.string().trim().max(40).optional().default(''),
 })
@@ -26,6 +27,7 @@ function asSaleView(sale: {
   invoiceNo: string
   soldAt: Date
   total: { toString(): string }
+  cashRoundingAmount: { toString(): string }
   saleStatus: string
   hiddenAt: Date | null
   cancellation: { reason: string } | null
@@ -39,6 +41,7 @@ function asSaleView(sale: {
     invoice: sale.invoiceNo,
     date: sale.soldAt.toISOString(),
     total: Number(sale.total),
+    cashRoundingAmount: Number(sale.cashRoundingAmount),
     payment: payment?.method ?? 'Tunai',
     cashReceived: payment?.cashReceived == null ? undefined : Number(payment.cashReceived),
     change: payment ? Number(payment.changeAmount) : undefined,
@@ -65,6 +68,7 @@ const saleSelect = {
   invoiceNo: true,
   soldAt: true,
   total: true,
+  cashRoundingAmount: true,
   saleStatus: true,
   hiddenAt: true,
   cancellation: { select: { reason: true } },
@@ -160,8 +164,13 @@ export async function POST(request: Request): Promise<Response> {
         const unitPrice = Number(product.salePrice)
         return { product, quantity, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 }
       })
-      const total = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
+      const subtotal = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
+      const cashRoundingAmount = input.payment === 'Tunai' && input.cashRoundingAccepted
+        ? (Math.ceil(subtotal / 1000) * 1000) - subtotal
+        : 0
+      const total = subtotal + cashRoundingAmount
       const classification = getPosSaleClassification(itemRows.map(({ product }) => product.category.name))
+      if (input.payment !== 'Tunai' && input.cashRoundingAccepted) throw new ApiError(400, 'INVALID_CASH_ROUNDING', 'Pembulatan hanya berlaku untuk pembayaran tunai.')
       if (input.payment === 'Tunai' && (input.cashReceived ?? 0) < total) throw new ApiError(400, 'INSUFFICIENT_PAYMENT', 'Nominal tunai belum mencukupi.')
 
       checkoutStage = 'resolving customer'
@@ -200,7 +209,8 @@ export async function POST(request: Request): Promise<Response> {
           warehouseId: warehouse.id,
           saleStatus: 'COMPLETED',
           fulfillmentStatus: classification.fulfillmentStatus,
-          subtotal: total,
+          subtotal,
+          cashRoundingAmount,
           total,
           soldAt: now,
           idempotencyKey,
