@@ -44,7 +44,13 @@ export default function OrdersWorkspace() {
   const [notice, setNotice] = useState('')
   const noticeTimer = useRef<number | null>(null)
   useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current) }, [])
-  const { data, error, isLoading, mutate } = useSWR<OrdersResponse, Error>(user && roleHasPermission(user.role, PERMISSIONS.ordersView) ? '/api/orders' : null, fetchOrders)
+  const { data, error, isLoading, mutate } = useSWR<OrdersResponse, Error>(user && roleHasPermission(user.role, PERMISSIONS.ordersView) ? '/api/orders' : null, fetchOrders, {
+    revalidateOnMount: true,
+    revalidateOnFocus: true,
+    revalidateOnReconnect: true,
+    refreshInterval: 5000,
+    dedupingInterval: 1000,
+  })
   const sales = data?.sales ?? []
   const tell = (message: string) => {
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
