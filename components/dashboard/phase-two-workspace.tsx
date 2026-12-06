@@ -252,7 +252,7 @@ export default function PhaseTwoWorkspace() {
       '*TOSMART*',
       'Smart Shopping, Happy Living!',
       'Sampai jumpa pada kunjungan berikutnya.'
-    ].join('\\n')
+    ].join('\n')
     const whatsappUrl = new URL(`https://wa.me/${phone}`)
     whatsappUrl.searchParams.set('text', message)
     window.open(whatsappUrl.toString(), '_blank', 'noopener,noreferrer')
