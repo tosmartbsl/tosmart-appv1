@@ -40,6 +40,7 @@ export const BUILTIN_ROLE_PERMISSION_MATRIX: Record<BuiltinRoleCode, readonly Pe
     PERMISSIONS.inventoryView,
     PERMISSIONS.transfersView,
     PERMISSIONS.catalogView,
+    PERMISSIONS.reportsView,
   ],
   BARISTA: [
     PERMISSIONS.ordersView,
