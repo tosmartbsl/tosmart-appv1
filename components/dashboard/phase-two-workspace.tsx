@@ -170,7 +170,7 @@ export default function PhaseTwoWorkspace() {
       void Promise.all([mutateCatalog(), canViewPosHistory ? mutateSales() : Promise.resolve()]).catch(() => {
         tell('Transaksi berhasil. Sebagian tampilan sedang disinkronkan dan akan diperbarui otomatis.')
       })
-      void mutateCache('/api/orders')
+      void mutateCache('/api/orders').catch(() => undefined)
     } catch (error) {
       tell(error instanceof Error ? error.message : 'Transaksi gagal disimpan.')
     } finally {
