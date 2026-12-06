@@ -80,7 +80,7 @@ type Sale = {
   cashier?: string
   items?: SaleItem[]
 }
-type Purchase = { id: string; supplier: string; date: string; total: number; status?: string }
+type Purchase = { date: string; total: number; status?: string }
 type Range = 'today' | 'week' | 'month' | 'year'
 type DateWindow = { start: Date; end: Date }
 type DashboardSalesData = { sales: Sale[] }
@@ -343,12 +343,12 @@ export default function DashboardOverview({ user }: { user: User }) {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
   const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
-  const canViewPurchases = roleHasPermission(user.role, PERMISSIONS.purchasingView)
+  const canViewPurchaseSummary = roleHasPermission(user.role, PERMISSIONS.dashboardView) || roleHasPermission(user.role, PERMISSIONS.purchasingView)
   const canViewProducts = roleHasPermission(user.role, PERMISSIONS.productsView)
   const windows = useMemo(() => getDateWindows(range, now), [range, now])
   const transactionQuery = `from=${encodeURIComponent(windows.previous.start.toISOString())}&to=${encodeURIComponent(windows.current.end.toISOString())}`
   const { data: salesData, error: salesError, mutate: mutateSales } = useSWR<DashboardSalesData, Error>(canViewSales ? `/api/pos?${transactionQuery}` : null, fetchDashboardData)
-  const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchases ? `/api/purchases?${transactionQuery}` : null, fetchDashboardData)
+  const { data: purchasesData, error: purchasesError, mutate: mutatePurchases } = useSWR<DashboardPurchaseData, Error>(canViewPurchaseSummary ? `/api/purchases?summary=dashboard&${transactionQuery}` : null, fetchDashboardData)
   const { data: catalogData, error: catalogError, mutate: mutateCatalog } = useSWR<DashboardCatalogData, Error>(canViewProducts ? '/api/catalog?mode=products' : null, fetchDashboardData)
   const sales = (salesData?.sales ?? []).filter((sale) => !sale.cancelled)
   const purchases = purchasesData?.purchases ?? []

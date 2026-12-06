@@ -103,9 +103,40 @@ function getDateWindow(request: Request) {
 
 export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
-    const actor = await requireAnyPermission([PERMISSIONS.purchasingView, PERMISSIONS.reportsView])
+    const url = new URL(request.url)
+    const dashboardSummaryOnly = url.searchParams.get('summary') === 'dashboard'
+    const actor = dashboardSummaryOnly
+      ? await requirePermission(PERMISSIONS.dashboardView)
+      : await requireAnyPermission([PERMISSIONS.purchasingView, PERMISSIONS.reportsView])
     const dateWindow = getDateWindow(request)
     const prisma = getPrismaClient()
+
+    if (dashboardSummaryOnly) {
+      // Dashboard-only readers receive aggregate inputs only: no PO number, supplier,
+      // note, line items, or other purchasing-module details leave the server.
+      const rows = await prisma.purchaseOrder.findMany({
+        where: { storeId: actor.storeId, ...(dateWindow ? { orderedAt: dateWindow } : {}) },
+        orderBy: [{ orderedAt: 'desc' }, { createdAt: 'desc' }],
+        take: dateWindow ? 5001 : 200,
+        select: { poNo: true, status: true, orderedAt: true, total: true },
+      })
+      const hiddenRows = rows.length
+        ? await prisma.auditLog.findMany({
+            where: { storeId: actor.storeId, entityType: 'PURCHASE_ORDER', action: 'PURCHASE_ORDER_HIDDEN', entityId: { in: rows.map(row => row.poNo) } },
+            select: { entityId: true },
+          })
+        : []
+      const hiddenPoNumbers = new Set(hiddenRows.map(row => row.entityId))
+      const visibleRows = rows.filter(row => !hiddenPoNumbers.has(row.poNo)).slice(0, 5000)
+      return apiSuccess({
+        purchases: visibleRows.map(row => ({
+          date: row.orderedAt.toISOString(),
+          total: Number(row.total),
+          status: row.status === 'CANCELLED' ? 'Cancelled' : row.status,
+        })),
+      })
+    }
+
     const [rows, suppliers] = await Promise.all([
       loadPurchases(actor.storeId, dateWindow),
       prisma.supplier.findMany({ where: { storeId: actor.storeId, isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true, phone: true } }),
