@@ -10,7 +10,7 @@ import { requirePermission, requireSuperAdmin } from '@/lib/auth/permissions'
 import { getPrismaClient } from '@/lib/db/prisma'
 
 const checkoutSchema = z.object({
-  items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().finite().positive().max(10000).refine(value => Math.round(value * 1000) === value * 1000) })).min(1).max(100),
+  items: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().finite().positive().max(10000).refine(value => Math.round(value * 1000) === value * 1000), unitName: z.string().trim().min(1).max(80).optional() })).min(1).max(100),
   payment: z.enum(['Tunai', 'Kartu', 'QRIS', 'E-Wallet']),
   cashReceived: z.number().finite().nonnegative().max(999999999999).optional(),
   customerName: z.string().trim().max(180).optional().default(''),
@@ -118,9 +118,8 @@ export async function POST(request: Request): Promise<Response> {
     const idempotencyKey = request.headers.get('idempotency-key')?.trim()
     if (!idempotencyKey || idempotencyKey.length > 160) throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Kunci transaksi tidak valid. Silakan coba lagi.')
 
-    const quantities = new Map<string, number>()
-    for (const item of input.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity)
-    if ([...quantities.values()].some(quantity => quantity > 10000)) throw new ApiError(400, 'INVALID_QUANTITY', 'Jumlah produk melewati batas transaksi.')
+    const productIds = [...new Set(input.items.map(item => item.productId))]
+    if (input.items.length > 100) throw new ApiError(400, 'INVALID_QUANTITY', 'Jumlah baris transaksi melewati batas.')
 
     const prisma = getPrismaClient()
     let checkoutStage = 'checking idempotency key'
@@ -145,21 +144,31 @@ export async function POST(request: Request): Promise<Response> {
         })
       checkoutStage = 'loading product records'
       const products = await tx.product.findMany({
-        where: { storeId: actor.storeId, isActive: true, id: { in: [...quantities.keys()] } },
-        select: { id: true, sku: true, name: true, salePrice: true, hpp: true, category: { select: { name: true } }, baseUnit: { select: { name: true } } },
+        where: { storeId: actor.storeId, isActive: true, id: { in: productIds } },
+        select: { id: true, sku: true, name: true, salePrice: true, hpp: true, category: { select: { name: true } }, baseUnit: { select: { name: true } }, saleUnits: { where: { isActive: true }, select: { unit: { select: { name: true } }, factorToBase: true, salePrice: true } } },
       })
-      if (products.length !== quantities.size) throw new ApiError(400, 'PRODUCT_UNAVAILABLE', 'Satu atau lebih produk tidak tersedia.')
+      if (products.length !== productIds.length) throw new ApiError(400, 'PRODUCT_UNAVAILABLE', 'Satu atau lebih produk tidak tersedia.')
 
       checkoutStage = 'checking stock availability'
-      const stockRows = await tx.stockBalance.findMany({ where: { storeId: actor.storeId, warehouseId: warehouse.id, productId: { in: [...quantities.keys()] } }, select: { productId: true, quantity: true } })
+      const stockRows = await tx.stockBalance.findMany({ where: { storeId: actor.storeId, warehouseId: warehouse.id, productId: { in: productIds } }, select: { productId: true, quantity: true } })
       const stockByProduct = new Map(stockRows.map(row => [row.productId, Number(row.quantity)]))
-      const itemRows = products.map(product => {
-        const quantity = quantities.get(product.id)!
-        const available = stockByProduct.get(product.id) ?? 0
-        if (available < quantity) throw new ApiError(409, 'INSUFFICIENT_STOCK', `Stok ${product.name} tidak mencukupi. Tersedia ${available}.`)
-        const unitPrice = Number(product.salePrice)
-        return { product, quantity, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 }
+      const productsById = new Map(products.map(product => [product.id, product]))
+      const itemRows = input.items.map(({ productId, quantity, unitName }) => {
+        const product = productsById.get(productId)!
+        const selectedUnit = unitName && unitName !== product.baseUnit.name ? product.saleUnits.find(item => item.unit.name === unitName) : null
+        if (unitName && unitName !== product.baseUnit.name && !selectedUnit) throw new ApiError(400, 'SALE_UNIT_NOT_FOUND', `Satuan jual ${unitName} tidak tersedia untuk ${product.name}.`)
+        const factor = selectedUnit ? Number(selectedUnit.factorToBase) : 1
+        const quantityBase = Math.round(quantity * factor * 1000) / 1000
+        const unitPrice = selectedUnit ? Number(selectedUnit.salePrice) : Number(product.salePrice)
+        return { product, quantity, quantityBase, factor, unitName: selectedUnit?.unit.name ?? product.baseUnit.name, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 }
       })
+      const requiredByProduct = new Map<string, number>()
+      for (const item of itemRows) requiredByProduct.set(item.product.id, (requiredByProduct.get(item.product.id) ?? 0) + item.quantityBase)
+      for (const [productId, required] of requiredByProduct) {
+        const available = stockByProduct.get(productId) ?? 0
+        const product = productsById.get(productId)!
+        if (available < required) throw new ApiError(409, 'INSUFFICIENT_STOCK', `Stok ${product.name} tidak mencukupi. Tersedia ${available} ${product.baseUnit.name}.`)
+      }
       const total = Math.round(itemRows.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100
       const classification = getPosSaleClassification(itemRows.map(({ product }) => product.category.name))
       if (input.payment === 'Tunai' && (input.cashReceived ?? 0) < total) throw new ApiError(400, 'INSUFFICIENT_PAYMENT', 'Nominal tunai belum mencukupi.')
@@ -183,8 +192,10 @@ export async function POST(request: Request): Promise<Response> {
         nameSnapshot: product.name,
         categorySnapshot: product.category.name,
         quantity,
-        unitNameSnapshot: product.baseUnit.name,
+        unitNameSnapshot: unitName,
         unitPrice,
+        conversionFactorSnapshot: factor,
+        quantityBaseUnit: quantityBase,
         hppSnapshot: Number(product.hpp) * factor,
         lineTotal,
       }))
@@ -225,11 +236,12 @@ export async function POST(request: Request): Promise<Response> {
       })
 
       checkoutStage = 'posting stock ledger entries'
+      const hppByProduct = new Map(products.map(product => [product.id, Number(product.hpp)]))
       for (const item of sale.items) {
-        const quantity = quantities.get(item.productId)!
+        const quantityBase = Number(item.quantityBaseUnit)
         const changed = await tx.stockBalance.updateMany({
-          where: { storeId: actor.storeId, productId: item.productId, warehouseId: warehouse.id, quantity: { gte: quantity } },
-          data: { quantity: { decrement: quantity } },
+          where: { storeId: actor.storeId, productId: item.productId, warehouseId: warehouse.id, quantity: { gte: quantityBase } },
+          data: { quantity: { decrement: quantityBase } },
         })
         if (!changed.count) throw new ApiError(409, 'INSUFFICIENT_STOCK', 'Stok berubah saat checkout. Silakan muat ulang katalog.')
         const ledger = await tx.stockLedger.create({
@@ -237,9 +249,9 @@ export async function POST(request: Request): Promise<Response> {
             storeId: actor.storeId,
             productId: item.productId,
             warehouseId: warehouse.id,
-            quantityDelta: -quantity,
+            quantityDelta: -quantityBase,
             movementType: 'SALE_OUT',
-            unitCostSnapshot: productHppBase(item),
+            unitCostSnapshot: hppByProduct.get(item.productId) ?? 0,
             reason: invoiceNo,
             createdByUserId: actor.id,
           },
@@ -281,7 +293,7 @@ export async function PATCH(request: Request): Promise<Response> {
           cancellation: { select: { id: true } },
           returns: { select: { id: true } },
           refunds: { select: { id: true } },
-          items: { select: { productId: true, quantity: true, hppSnapshot: true, returnedQuantity: true } },
+          items: { select: { productId: true, quantity: true, quantityBaseUnit: true, conversionFactorSnapshot: true, hppSnapshot: true, returnedQuantity: true } }, 
         },
       })
       if (!sale) throw new ApiError(404, 'SALE_NOT_FOUND', 'Transaksi tidak ditemukan.')
@@ -326,7 +338,7 @@ export async function PATCH(request: Request): Promise<Response> {
       })
 
       for (const item of sale.items) {
-        const quantity = Number(item.quantity)
+        const quantity = Number(item.quantityBaseUnit)
         const current = balanceByProduct.get(item.productId) ?? 0
         const next = current + quantity
         const adjustmentItem = await tx.inventoryAdjustmentItem.create({
@@ -349,7 +361,7 @@ export async function PATCH(request: Request): Promise<Response> {
             warehouseId: sale.warehouseId,
             quantityDelta: quantity,
             movementType: 'ADJUSTMENT',
-            unitCostSnapshot: item.hppSnapshot,
+            unitCostSnapshot: Number(item.hppSnapshot) / Number(item.conversionFactorSnapshot),
             reason: `Pembatalan transaksi ${sale.invoiceNo}: ${input.reason}`,
             createdByUserId: actor.id,
           },
