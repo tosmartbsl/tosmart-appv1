@@ -5,7 +5,7 @@ import { apiSuccess, handleApiRequest } from '@/lib/api/response'
 import { parseJsonBody } from '@/lib/api/validation'
 import { assertSameOrigin } from '@/lib/auth/request'
 import { PERMISSIONS } from '@/lib/auth/permission-codes'
-import { requirePermission, requireSuperAdmin } from '@/lib/auth/permissions'
+import { requireAnyPermission, requirePermission, requireSuperAdmin } from '@/lib/auth/permissions'
 import { getPrismaClient } from '@/lib/db/prisma'
 import { calculateMovingAverageHpp, isValidInventoryQuantity, toStockQuantity } from '@/lib/inventory-cost'
 
@@ -103,7 +103,7 @@ function getDateWindow(request: Request) {
 
 export async function GET(request: Request): Promise<Response> {
   return handleApiRequest(async () => {
-    const actor = await requirePermission(PERMISSIONS.purchasingView)
+    const actor = await requireAnyPermission([PERMISSIONS.purchasingView, PERMISSIONS.reportsView])
     const dateWindow = getDateWindow(request)
     const prisma = getPrismaClient()
     const [rows, suppliers] = await Promise.all([

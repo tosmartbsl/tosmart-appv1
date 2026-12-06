@@ -19,7 +19,8 @@ export async function requireSuperAdmin() {
   return session.user
 }
 
-export async function requirePermission(permission: PermissionCode) {
+export async function requireAnyPermission(permissions: readonly PermissionCode[]) {
+  if (!permissions.length) throw new Error('At least one permission is required.')
   const session = await getCurrentSession()
   if (!session) throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required.')
 
@@ -35,14 +36,14 @@ export async function requirePermission(permission: PermissionCode) {
     },
   })
 
-  const hasSuperAdmin = assignments.some(({ role }) => role.code === 'SUPER_ADMIN')
-  const hasPermission = assignments.some(({ role }) =>
-    role.permissions.some(({ permission: assigned }) => assigned.code === permission),
+  const allowed = new Set(permissions)
+  const hasAccess = assignments.some(({ role }) =>
+    role.code === 'SUPER_ADMIN' || role.permissions.some(({ permission }) => allowed.has(permission.code as PermissionCode)),
   )
-
-  if (!hasSuperAdmin && !hasPermission) {
-    throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
-  }
-
+  if (!hasAccess) throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to perform this action.')
   return session.user
+}
+
+export async function requirePermission(permission: PermissionCode) {
+  return requireAnyPermission([permission])
 }
