@@ -37,7 +37,7 @@ function asSaleView(sale: {
   cashier: { name: string }
   customer: { name: string; phone: string | null } | null
   payments: { method: string; cashReceived: { toString(): string } | null; changeAmount: { toString(): string } }[]
-  items: { productId: string; skuSnapshot: string; nameSnapshot: string; categorySnapshot: string | null; quantity: { toString(): string }; unitNameSnapshot: string; unitPrice: { toString(): string }; hppSnapshot: { toString(): string }; returnedQuantity: { toString(): string } }[]
+  items: { productId: string; skuSnapshot: string; nameSnapshot: string; categorySnapshot: string | null; quantity: { toString(): string }; unitNameSnapshot: string; unitPrice: { toString(): string }; hppSnapshot: { toString(): string }; returnedQuantity: { toString(): string }; returnItems: { quantity: { toString(): string }; restock: boolean }[] }[]
 }) {
   const payment = sale.payments[0]
   return {
@@ -66,6 +66,7 @@ function asSaleView(sale: {
       price: Number(item.unitPrice),
       hpp: Number(item.hppSnapshot),
       returnedQuantity: Number(item.returnedQuantity),
+      returnedRestockedQuantity: item.returnItems.filter(returnItem => returnItem.restock).reduce((sum, returnItem) => sum + Number(returnItem.quantity), 0),
       category: item.categorySnapshot ?? undefined,
       unit: item.unitNameSnapshot,
     })),
@@ -86,7 +87,7 @@ const saleSelect = {
   cashier: { select: { name: true } },
   customer: { select: { name: true, phone: true } },
   payments: { select: { method: true, cashReceived: true, changeAmount: true }, take: 1 },
-  items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true, hppSnapshot: true, returnedQuantity: true } },
+  items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true, hppSnapshot: true, returnedQuantity: true, returnItems: { select: { quantity: true, restock: true } } } },
 } as const
 
 function getPrismaValidationFields(error: Error) {
