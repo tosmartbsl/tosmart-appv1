@@ -1309,3 +1309,73 @@ button { color:inherit; }
 
 /* Tosmart full dark mode — protected application only.
    Deliberately scoped to .dashboard-app so public landing and auth pages remain light. */
+
+
+/* POS cash rounding: visible, touch-friendly acceptance controls */
+.pos-cash-rounding {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 13px;
+  border: 1px solid #e7d9ca;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #fffaf5 0%, #f8f1e9 100%);
+}
+.pos-cash-rounding > div:first-child {
+  display: grid;
+  gap: 6px;
+}
+.pos-cash-rounding > div:first-child > b {
+  color: #493626;
+  font-size: 11px;
+  font-weight: 750;
+}
+.pos-cash-rounding > div:first-child > small {
+  color: #786b60;
+  font-size: 9px;
+  line-height: 1.55;
+}
+.pos-cash-rounding-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pos-cash-rounding-actions button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #d9c9b9;
+  border-radius: 7px;
+  background: #fff;
+  color: #6d5846;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.pos-cash-rounding-actions button:hover {
+  border-color: #947252;
+  background: #f7f0e9;
+}
+.pos-cash-rounding-actions button[aria-pressed="true"] {
+  border-color: #6b4728;
+  background: #6b4728;
+  color: #fff;
+  box-shadow: 0 2px 7px #6b47282b;
+}
+.pos-cash-rounding-actions button:focus-visible {
+  outline: 3px solid #b99470;
+  outline-offset: 2px;
+}
+@media (max-width: 430px) {
+  .pos-cash-rounding {
+    gap: 10px;
+    padding: 11px;
+  }
+  .pos-cash-rounding-actions button {
+    min-height: 40px;
+    font-size: 10px;
+  }
+}
