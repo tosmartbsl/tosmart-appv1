@@ -97,6 +97,7 @@ export default function PhaseTwoWorkspace() {
   const subtotal = entries.reduce((sum, row) => sum + row.product.price * row.qty, 0)
   const suggestedRounding = payment === 'Tunai' ? (Math.ceil(subtotal / 1000) * 1000) - subtotal : 0
   const cashRoundingAmount = payment === 'Tunai' && cashRoundingAccepted ? suggestedRounding : 0
+  useEffect(() => { setCashRoundingAccepted(false) }, [subtotal])
   const total = subtotal + cashRoundingAmount
   const cashValue = Number(cash.replace(/\D/g, '')) || 0
   const tell = (text: string) => { setNotice(text); window.setTimeout(() => setNotice(''), 2800) }
