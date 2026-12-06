@@ -50,6 +50,7 @@ export const BUILTIN_ROLE_PERMISSION_MATRIX: Record<BuiltinRoleCode, readonly Pe
   MANAGER: [
     PERMISSIONS.dashboardView,
     PERMISSIONS.posView,
+    PERMISSIONS.posSearch,
     PERMISSIONS.ordersView,
     PERMISSIONS.productsView,
     PERMISSIONS.inventoryView,
