@@ -245,7 +245,7 @@ export default function PhaseTwoWorkspace() {
       '',
       '✨ Tosmart — Smart Shopping, Happy Living! ✨',
       '━━━━━━━━━━━━━━━━━━━━'
-    ].join('\\n').join('\n')
+    ].join('\n')
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
   if (!user || (!catalogData && !catalogError)) return <div className="app-loading">Menyiapkan Tosmart…</div>
