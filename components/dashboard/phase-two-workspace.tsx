@@ -215,18 +215,18 @@ export default function PhaseTwoWorkspace() {
     }
     const subtotal = receipt.items.reduce((sum, item) => sum + item.product.price * item.qty, 0)
     const message = [
-      `👋 Hai, ${receipt.customerName}!`,
-      'Terima kasih sudah berbelanja di Tosmart 💚🛍️',
+      `\u{1F44B} Hai, ${receipt.customerName}!`,
+      'Terima kasih sudah berbelanja di Tosmart \u{1F49A}\u{1F6CD}\uFE0F',
       '',
       '━━━━━━━━━━━━━━━━━━━━',
-      '🧾 DETAIL TRANSAKSI',
+      '\u{1F9FE} DETAIL TRANSAKSI',
       '━━━━━━━━━━━━━━━━━━━━',
-      `🔖 No. Invoice : ${receipt.invoice}`,
-      `📅 Tanggal     : ${new Date(receipt.date).toLocaleString('id-ID')}`,
-      `💳 Pembayaran  : ${receipt.payment}`,
+      `\u{1F516} No. Invoice : ${receipt.invoice}`,
+      `\u{1F4C5} Tanggal     : ${new Date(receipt.date).toLocaleString('id-ID')}`,
+      `\u{1F4B3} Pembayaran  : ${receipt.payment}`,
       '',
       '────────────────────',
-      '🛒 RINCIAN BELANJA',
+      '\u{1F6D2} RINCIAN BELANJA',
       '────────────────────',
       ...receipt.items.flatMap(({ product, qty }) => [
         `• ${product.name} × ${qty}`,
@@ -237,16 +237,18 @@ export default function PhaseTwoWorkspace() {
       `Subtotal             : ${currency(subtotal)}`,
       ...(receipt.cashRoundingAmount ? [`Pendapatan pembulatan : ${currency(receipt.cashRoundingAmount)}`] : []),
       '',
-      `💰 TOTAL DIBAYAR      : ${currency(receipt.total)}`,
+      `\u{1F4B0} TOTAL DIBAYAR      : ${currency(receipt.total)}`,
       '━━━━━━━━━━━━━━━━━━━━',
       '',
-      '💚 TERIMA KASIH!',
-      'Semoga hari Kakak menyenangkan. Kami tunggu kedatangan Kakak berikutnya! 🥰',
+      '\u{1F49A} TERIMA KASIH!',
+      'Semoga hari Kakak menyenangkan. Kami tunggu kedatangan Kakak berikutnya! \u{1F970}',
       '',
-      '✨ Tosmart — Smart Shopping, Happy Living! ✨',
+      '\u2728 Tosmart — Smart Shopping, Happy Living! \u2728',
       '━━━━━━━━━━━━━━━━━━━━'
     ].join('\n')
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+    const whatsappUrl = new URL(`https://wa.me/${phone}`)
+    whatsappUrl.searchParams.set('text', message)
+    window.open(whatsappUrl.toString(), '_blank', 'noopener,noreferrer')
   }
   if (!user || (!catalogData && !catalogError)) return <div className="app-loading">Menyiapkan Tosmart…</div>
   if (catalogError && !catalogData) return <div className="app-loading" role="alert"><p>{catalogError.message || 'Data katalog gagal dimuat.'}</p><button type="button" onClick={() => void mutateCatalog()}>Coba lagi</button></div>
