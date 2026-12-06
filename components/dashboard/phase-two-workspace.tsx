@@ -158,7 +158,6 @@ export default function PhaseTwoWorkspace() {
       const payload = await response.json()
       if (!response.ok || !payload.ok) throw new Error(payload.error?.message || 'Transaksi gagal disimpan.')
       const sale = payload.data.sale as Sale
-      await Promise.all([mutateCatalog(), canViewPosHistory ? mutateSales() : Promise.resolve()])
       checkoutRequest.current = null
       setReceipt({ invoice: sale.invoice, date: sale.date, total: sale.total, cashRoundingAmount: sale.cashRoundingAmount ?? 0, payment: sale.payment, customerName: sale.customer || customer, customerPhone: sale.customerPhone || customerPhone, items: entries })
       setCart({})
@@ -167,6 +166,11 @@ export default function PhaseTwoWorkspace() {
       setCustomerName('')
       setCustomerWhatsApp('')
       tell('Transaksi tersimpan di database. Stok dan riwayat penjualan diperbarui.')
+      // Jangan tahan struk/feedback checkout menunggu refresh beberapa dataset yang lebih berat.
+      void Promise.all([mutateCatalog(), canViewPosHistory ? mutateSales() : Promise.resolve()]).catch(() => {
+        tell('Transaksi berhasil. Sebagian tampilan sedang disinkronkan dan akan diperbarui otomatis.')
+      })
+      void mutateCache('/api/orders')
     } catch (error) {
       tell(error instanceof Error ? error.message : 'Transaksi gagal disimpan.')
     } finally {
