@@ -1527,3 +1527,52 @@ button { color:inherit; }
   .receipt-actions>button { min-width: 0; font-size: 9px; }
   .receipt-actions>button:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
 }
+
+
+/* POS catalog: keep the product list inside its own viewport scroll area. */
+.pos-content .pos-layout {
+  align-items: start;
+}
+.pos-content .pos-catalog {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.pos-content .pos-product-grid {
+  max-height: clamp(240px, calc(100dvh - 430px), 560px);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: start;
+  padding: 2px 8px 10px 2px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #cbb8a6 transparent;
+}
+.pos-content .pos-product-grid::-webkit-scrollbar {
+  width: 7px;
+}
+.pos-content .pos-product-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pos-content .pos-product-grid::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #cbb8a6;
+  background-clip: padding-box;
+}
+.pos-content .pos-product-grid::-webkit-scrollbar-thumb:hover {
+  background: #a98c70;
+  background-clip: padding-box;
+}
+@media (max-width: 760px) {
+  .pos-content .pos-product-grid {
+    max-height: min(52svh, 460px);
+  }
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .pos-content .pos-product-grid {
+    max-height: 260px;
+  }
+}
