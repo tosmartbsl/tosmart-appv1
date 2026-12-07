@@ -691,3 +691,93 @@
 .hideButton:hover:not(:disabled) {
   background: #f7f0e9;
 }
+
+
+.periodToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+.periodSelect,
+.dateField {
+  display: flex;
+  min-width: 150px;
+  flex-direction: column;
+  gap: 5px;
+  color: #716963;
+  font-size: 10px;
+  font-weight: 650;
+}
+.periodSelect select,
+.dateField input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e5e0dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #302923;
+  font: inherit;
+  font-size: 12px;
+}
+.periodSelect select:focus-visible,
+.dateField input:focus-visible,
+.pageControls button:focus-visible {
+  outline: 3px solid #ba8b69;
+  outline-offset: 2px;
+}
+.dateRange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #efedeb;
+  background: #fff;
+}
+.pageInfo {
+  color: #716963;
+  font-size: 11px;
+}
+.pageControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #716963;
+  font-size: 11px;
+}
+.pageControls > span { white-space: nowrap; }
+.pageControls b { color: #302923; }
+.pageControls button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid #e5e0dc;
+  border-radius: 7px;
+  background: #fff;
+  color: #67442f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+.pageControls button svg { width: 14px; height: 14px; }
+.pageControls button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 760px) {
+  .periodToolbar { padding-right: 16px; padding-left: 16px; }
+  .pagination { align-items: flex-start; flex-direction: column; padding-right: 16px; padding-left: 16px; }
+  .pageControls { width: 100%; justify-content: space-between; gap: 6px; }
+}
+@media (max-width: 520px) {
+  .periodToolbar { padding-right: 14px; padding-left: 14px; }
+  .periodSelect, .dateField { min-width: min(100%, 145px); }
+  .pageControls button { padding: 0 7px; font-size: 10px; }
+}
