@@ -93,7 +93,7 @@ function formatDateTime(value: string) {
 
 export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel, isSuperAdmin = false, hiddenSales = [], onHide }: PosTransactionHistoryProps) {
   const [query, setQuery] = useState('')
-  const [period, setPeriod] = useState('today')
+  const [period, setPeriod] = useState('month')
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(() => localDateInputValue(new Date()))
   const [rangeStart, setRangeStart] = useState(() => localDateInputValue(new Date()))
@@ -136,7 +136,8 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
   const pageCount = Math.max(1, Math.ceil(filteredSales.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, pageCount)
   const paginatedSales = filteredSales.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
-  const filteredRevenue = filteredSales.reduce((sum, sale) => sum + (sale.cancelled ? 0 : sale.total), 0)
+  const successfulFilteredSales = filteredSales.filter(sale => !sale.cancelled)
+  const filteredRevenue = successfulFilteredSales.reduce((sum, sale) => sum + sale.total, 0)
   const activeSales = sales.filter(sale => !sale.cancelled)
   const totalRevenue = activeSales.reduce((sum, sale) => sum + sale.total, 0)
 
@@ -176,9 +177,9 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
         ) : (
           <div className={styles.summaryStats} aria-live="polite">
             <div className={styles.transactionCountCard}>
-              <span className={styles.statLabel}>Transaksi ditemukan</span>
-              <strong>{filteredSales.length}</strong>
-              <span className={styles.statHint}>Sesuai filter periode</span>
+              <span className={styles.statLabel}>Transaksi berhasil</span>
+              <strong>{successfulFilteredSales.length}</strong>
+              <span className={styles.statHint}>Tidak termasuk transaksi batal</span>
             </div>
             <div className={styles.revenueCard}>
               <span className={styles.revenueIcon} aria-hidden="true"><ReceiptText /></span>
