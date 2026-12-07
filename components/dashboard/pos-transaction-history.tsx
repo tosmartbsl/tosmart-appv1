@@ -30,6 +30,7 @@ function localDateInputValue(date: Date) {
 }
 
 function getPeriodBounds(period: string, selectedDate: string, rangeStart: string, rangeEnd: string) {
+  if (period === 'all') return { start: null, end: null }
   const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const end = new Date(start)
@@ -116,8 +117,8 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
     return orderedSales.filter(sale => {
       const saleDate = new Date(sale.date)
       if (Number.isNaN(saleDate.getTime())) return false
-      if (start && saleDate < start) return false
-      if (end && saleDate >= end) return false
+      if (!showHidden && start && saleDate < start) return false
+      if (!showHidden && end && saleDate >= end) return false
 
       if (!normalizedQuery) return true
       return [
@@ -129,7 +130,7 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
         ...(sale.items || []).flatMap(item => [item.name, item.sku]),
       ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery))
     })
-  }, [orderedSales, query, period, selectedDate, rangeStart, rangeEnd])
+  }, [orderedSales, query, period, selectedDate, rangeStart, rangeEnd, showHidden])
 
   const pageCount = Math.max(1, Math.ceil(filteredSales.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, pageCount)
