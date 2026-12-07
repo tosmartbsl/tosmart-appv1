@@ -106,10 +106,10 @@ export async function GET(request: Request): Promise<Response> {
     const rows = await getPrismaClient().sale.findMany({
       where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, ...(showHidden ? { hiddenAt: { not: null } } : dateWindow ? {} : { hiddenAt: null }), ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
-      take: dateWindow ? 5001 : 100,
+      take: 5001,
       select: saleSelect,
     })
-    const truncated = Boolean(dateWindow && rows.length > 5000)
+    const truncated = rows.length > 5000
     const sales = rows.slice(0, 5000).map(asSaleView)
     return apiSuccess({ sales, truncated })
   })
