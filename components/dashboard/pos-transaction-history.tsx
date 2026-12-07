@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Package, ReceiptText, Search } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CalendarDays, Check, Package, ReceiptText, Search } from 'lucide-react'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import styles from './pos-transaction-history.module.css'
 
@@ -19,7 +19,54 @@ type PosTransactionHistoryProps = {
   onHide?: (invoice: string, hidden: boolean) => Promise<void>
 }
 
+const PAGE_SIZE = 5
 const currency = (value: number) => `Rp ${Math.round(value).toLocaleString('id-ID')}`
+
+function localDateInputValue(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getPeriodBounds(period: string, selectedDate: string, rangeStart: string, rangeEnd: string) {
+  if (period === 'all') return { start: null, end: null }
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+
+  if (period === 'date' && selectedDate) {
+    const selected = new Date(`${selectedDate}T00:00:00`)
+    if (!Number.isNaN(selected.getTime())) {
+      const next = new Date(selected)
+      next.setDate(next.getDate() + 1)
+      return { start: selected, end: next }
+    }
+  }
+
+  if (period === 'week') {
+    const weekday = start.getDay()
+    start.setDate(start.getDate() - (weekday === 0 ? 6 : weekday - 1))
+    end.setTime(start.getTime())
+    end.setDate(end.getDate() + 7)
+  } else if (period === 'month') {
+    start.setDate(1)
+    end.setFullYear(start.getFullYear(), start.getMonth() + 1, 1)
+  } else if (period === 'year') {
+    start.setMonth(0, 1)
+    end.setFullYear(start.getFullYear() + 1, 0, 1)
+  } else if (period === 'custom') {
+    const customStart = rangeStart ? new Date(`${rangeStart}T00:00:00`) : null
+    const customEnd = rangeEnd ? new Date(`${rangeEnd}T00:00:00`) : null
+    return {
+      start: customStart && !Number.isNaN(customStart.getTime()) ? customStart : null,
+      end: customEnd && !Number.isNaN(customEnd.getTime()) ? new Date(customEnd.getFullYear(), customEnd.getMonth(), customEnd.getDate() + 1) : null,
+    }
+  }
+
+  return { start, end }
+}
 
 function resolveCategory(item: SaleItem, products: Product[]) {
   if (item.category) return item.category
@@ -46,6 +93,12 @@ function formatDateTime(value: string) {
 
 export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel, isSuperAdmin = false, hiddenSales = [], onHide }: PosTransactionHistoryProps) {
   const [query, setQuery] = useState('')
+  const [period, setPeriod] = useState('month')
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false)
+  const [selectedDate, setSelectedDate] = useState(() => localDateInputValue(new Date()))
+  const [rangeStart, setRangeStart] = useState(() => localDateInputValue(new Date()))
+  const [rangeEnd, setRangeEnd] = useState(() => localDateInputValue(new Date()))
+  const [currentPage, setCurrentPage] = useState(1)
   const [showHidden, setShowHidden] = useState(false)
   const [hidePendingInvoice, setHidePendingInvoice] = useState<string | null>(null)
   const [hideError, setHideError] = useState('')
@@ -58,19 +111,33 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
   const orderedSales = useMemo(() => [...(showHidden ? hiddenSales : sales)]
     .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime()), [sales, hiddenSales, showHidden])
 
-  const visibleSales = useMemo(() => {
+  const filteredSales = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('id-ID')
-    if (!normalizedQuery) return orderedSales
-    return orderedSales.filter(sale => [
-      sale.invoice,
-      sale.customer,
-      sale.customerPhone,
-      sale.cashier,
-      sale.payment,
-      ...(sale.items || []).flatMap(item => [item.name, item.sku]),
-    ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery)))
-  }, [orderedSales, query])
+    const { start, end } = getPeriodBounds(period, selectedDate, rangeStart, rangeEnd)
 
+    return orderedSales.filter(sale => {
+      const saleDate = new Date(sale.date)
+      if (Number.isNaN(saleDate.getTime())) return false
+      if (!showHidden && start && saleDate < start) return false
+      if (!showHidden && end && saleDate >= end) return false
+
+      if (!normalizedQuery) return true
+      return [
+        sale.invoice,
+        sale.customer,
+        sale.customerPhone,
+        sale.cashier,
+        sale.payment,
+        ...(sale.items || []).flatMap(item => [item.name, item.sku]),
+      ].some(value => value?.toLocaleLowerCase('id-ID').includes(normalizedQuery))
+    })
+  }, [orderedSales, query, period, selectedDate, rangeStart, rangeEnd, showHidden])
+
+  const pageCount = Math.max(1, Math.ceil(filteredSales.length / PAGE_SIZE))
+  const safePage = Math.min(currentPage, pageCount)
+  const paginatedSales = filteredSales.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const successfulFilteredSales = filteredSales.filter(sale => !sale.cancelled)
+  const filteredRevenue = successfulFilteredSales.reduce((sum, sale) => sum + sale.total, 0)
   const activeSales = sales.filter(sale => !sale.cancelled)
   const totalRevenue = activeSales.reduce((sum, sale) => sum + sale.total, 0)
 
@@ -98,19 +165,113 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
             aria-label="Cari invoice, pelanggan, atau produk"
             placeholder="Cari invoice, pelanggan, atau produk…"
             value={query}
-            onChange={event => setQuery(event.target.value)}
+            onChange={event => { setQuery(event.target.value); setCurrentPage(1) }}
             data-testid="pos-history-search"
           />
         </label>
-        <div className={styles.summary} aria-live="polite">
-          <span><b>{activeSales.length}</b> transaksi aktif</span>
-          <span>Omzet <b>{currency(totalRevenue)}</b></span>
-        </div>
+        {showHidden ? (
+          <div className={styles.summary} aria-live="polite">
+            <span><b>{hiddenSales.length}</b> transaksi tersembunyi</span>
+            <span>Omzet aktif <b>{currency(totalRevenue)}</b></span>
+          </div>
+        ) : (
+          <div className={styles.summaryStats} aria-live="polite">
+            <div className={styles.transactionCountCard}>
+              <span className={styles.statLabel}>Transaksi berhasil</span>
+              <strong>{successfulFilteredSales.length}</strong>
+              <span className={styles.statHint}>Tidak termasuk transaksi batal</span>
+            </div>
+            <div className={styles.revenueCard}>
+              <span className={styles.revenueIcon} aria-hidden="true"><ReceiptText /></span>
+              <div className={styles.revenueContent}>
+                <span className={styles.revenueLabel}>Total penjualan</span>
+                <strong>{currency(filteredRevenue)}</strong>
+                <span className={styles.revenueHint}>Transaksi berhasil</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {visibleSales.length ? (
+      {!showHidden && (
+        <div className={styles.periodToolbar} aria-label="Filter periode riwayat transaksi">
+          <div className={styles.periodSelect}>
+            <span className={styles.periodLabel}>Periode transaksi</span>
+            <div className={styles.periodDropdown}>
+              <button
+                type="button"
+                className={styles.periodTrigger}
+                aria-haspopup="listbox"
+                aria-expanded={periodMenuOpen}
+                aria-label="Pilih periode riwayat transaksi"
+                onClick={() => setPeriodMenuOpen(open => !open)}
+              >
+                <CalendarDays aria-hidden="true" />
+                <span>{[
+                  ['today', 'Hari ini'],
+                  ['date', 'Pilih tanggal'],
+                  ['week', 'Minggu ini'],
+                  ['month', 'Bulan ini'],
+                  ['year', 'Tahun ini'],
+                  ['custom', 'Rentang tanggal'],
+                  ['all', 'Semua tanggal'],
+                ].find(([value]) => value === period)?.[1]}</span>
+                <ChevronDown className={periodMenuOpen ? styles.periodChevronOpen : ''} aria-hidden="true" />
+              </button>
+              {periodMenuOpen && (
+                <div className={styles.periodMenu} role="listbox" aria-label="Pilihan periode">
+                  {[
+                    ['today', 'Hari ini', 'Transaksi pada hari berjalan'],
+                    ['date', 'Pilih tanggal', 'Lihat satu tanggal tertentu'],
+                    ['week', 'Minggu ini', 'Senin sampai Minggu'],
+                    ['month', 'Bulan ini', 'Seluruh transaksi bulan berjalan'],
+                    ['year', 'Tahun ini', 'Seluruh transaksi tahun berjalan'],
+                    ['custom', 'Rentang tanggal', 'Tentukan tanggal mulai dan akhir'],
+                    ['all', 'Semua tanggal', 'Tanpa batasan periode'],
+                  ].map(([value, label, description]) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={period === value}
+                      className={period === value ? styles.periodOptionActive : styles.periodOption}
+                      key={value}
+                      onClick={() => { setPeriod(value); setCurrentPage(1); setPeriodMenuOpen(false) }}
+                    >
+                      <span className={styles.periodOptionText}>
+                        <strong>{label}</strong>
+                        <small>{description}</small>
+                      </span>
+                      {period === value && <Check aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          {period === 'date' && (
+            <label className={styles.dateField}>
+              <span>Tanggal</span>
+              <input type="date" value={selectedDate} onChange={event => { setSelectedDate(event.target.value); setCurrentPage(1) }} />
+            </label>
+          )}
+          {period === 'custom' && (
+            <div className={styles.dateRange}>
+              <label className={styles.dateField}>
+                <span>Dari</span>
+                <input type="date" value={rangeStart} max={rangeEnd || undefined} onChange={event => { setRangeStart(event.target.value); setCurrentPage(1) }} />
+              </label>
+              <label className={styles.dateField}>
+                <span>Sampai</span>
+                <input type="date" value={rangeEnd} min={rangeStart || undefined} onChange={event => { setRangeEnd(event.target.value); setCurrentPage(1) }} />
+              </label>
+            </div>
+          )}
+        </div>
+      )}
+
+      {filteredSales.length ? (
         <div className={styles.list}>
-          {visibleSales.map((sale, index) => {
+          {paginatedSales.map((sale, index) => {
             const expanded = expandedInvoice === sale.invoice
             const detailsId = `pos-history-details-${index}`
             const itemSubtotal = (sale.items || []).reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -225,6 +386,23 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
           <p>{query ? 'Coba kata kunci lain atau kosongkan pencarian.' : 'Transaksi yang berhasil dibayar melalui Kasir POS akan muncul di sini.'}</p>
           {query && <button type="button" onClick={() => setQuery('')}>Hapus pencarian</button>}
         </div>
+      )}
+
+      {filteredSales.length > PAGE_SIZE && (
+        <nav className={styles.pagination} aria-label="Halaman riwayat transaksi">
+          <span className={styles.pageInfo}>
+            Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredSales.length)} dari {filteredSales.length} transaksi
+          </span>
+          <div className={styles.pageControls}>
+            <button type="button" onClick={() => { setCurrentPage(page => Math.max(1, page - 1)); setExpandedInvoice(null) }} disabled={safePage === 1} aria-label="Halaman sebelumnya">
+              <ChevronLeft aria-hidden="true" /> Sebelumnya
+            </button>
+            <span>Halaman <b>{safePage}</b> dari <b>{pageCount}</b></span>
+            <button type="button" onClick={() => { setCurrentPage(page => Math.min(pageCount, page + 1)); setExpandedInvoice(null) }} disabled={safePage === pageCount} aria-label="Halaman berikutnya">
+              Selanjutnya <ChevronRight aria-hidden="true" />
+            </button>
+          </div>
+        </nav>
       )}
 
       {cancelTarget && onCancel && (

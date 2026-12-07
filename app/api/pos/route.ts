@@ -34,7 +34,7 @@ function asSaleView(sale: {
   cashier: { name: string }
   customer: { name: string; phone: string | null } | null
   payments: { method: string; cashReceived: { toString(): string } | null; changeAmount: { toString(): string } }[]
-  items: { productId: string; skuSnapshot: string; nameSnapshot: string; categorySnapshot: string | null; quantity: { toString(): string }; unitNameSnapshot: string; unitPrice: { toString(): string } }[]
+  items: { productId: string; skuSnapshot: string; nameSnapshot: string; categorySnapshot: string | null; quantity: { toString(): string }; unitNameSnapshot: string; unitPrice: { toString(): string }; hppSnapshot: { toString(): string } }[]
 }) {
   const payment = sale.payments[0]
   return {
@@ -58,6 +58,7 @@ function asSaleView(sale: {
       sku: item.skuSnapshot,
       quantity: Number(item.quantity),
       price: Number(item.unitPrice),
+      hppSnapshot: Number(item.hppSnapshot),
       category: item.categorySnapshot ?? undefined,
       unit: item.unitNameSnapshot,
     })),
@@ -75,7 +76,7 @@ const saleSelect = {
   cashier: { select: { name: true } },
   customer: { select: { name: true, phone: true } },
   payments: { select: { method: true, cashReceived: true, changeAmount: true }, take: 1 },
-  items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true } },
+  items: { select: { productId: true, skuSnapshot: true, nameSnapshot: true, categorySnapshot: true, quantity: true, unitNameSnapshot: true, unitPrice: true, hppSnapshot: true } },
 } as const
 
 function getPrismaValidationFields(error: Error) {
@@ -105,10 +106,10 @@ export async function GET(request: Request): Promise<Response> {
     const rows = await getPrismaClient().sale.findMany({
       where: { storeId: actor.storeId, orderType: { in: ['POS', 'TOSCO'] }, ...(showHidden ? { hiddenAt: { not: null } } : dateWindow ? {} : { hiddenAt: null }), ...(dateWindow ? { soldAt: dateWindow } : {}) },
       orderBy: { soldAt: 'desc' },
-      take: dateWindow ? 5001 : 100,
+      take: 5001,
       select: saleSelect,
     })
-    const truncated = Boolean(dateWindow && rows.length > 5000)
+    const truncated = rows.length > 5000
     const sales = rows.slice(0, 5000).map(asSaleView)
     return apiSuccess({ sales, truncated })
   })

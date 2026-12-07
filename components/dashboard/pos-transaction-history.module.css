@@ -691,3 +691,358 @@
 .hideButton:hover:not(:disabled) {
   background: #f7f0e9;
 }
+
+
+.periodToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+.periodSelect,
+.dateField {
+  display: flex;
+  min-width: 150px;
+  flex-direction: column;
+  gap: 5px;
+  color: #716963;
+  font-size: 10px;
+  font-weight: 650;
+}
+.periodSelect select,
+.dateField input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e5e0dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #302923;
+  font: inherit;
+  font-size: 12px;
+}
+.periodSelect select:focus-visible,
+.dateField input:focus-visible,
+.pageControls button:focus-visible {
+  outline: 3px solid #ba8b69;
+  outline-offset: 2px;
+}
+.dateRange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid #efedeb;
+  background: #fff;
+}
+.pageInfo {
+  color: #716963;
+  font-size: 11px;
+}
+.pageControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #716963;
+  font-size: 11px;
+}
+.pageControls > span { white-space: nowrap; }
+.pageControls b { color: #302923; }
+.pageControls button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid #e5e0dc;
+  border-radius: 7px;
+  background: #fff;
+  color: #67442f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+}
+.pageControls button svg { width: 14px; height: 14px; }
+.pageControls button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 760px) {
+  .periodToolbar { padding-right: 16px; padding-left: 16px; }
+  .pagination { align-items: flex-start; flex-direction: column; padding-right: 16px; padding-left: 16px; }
+  .pageControls { width: 100%; justify-content: space-between; gap: 6px; }
+}
+@media (max-width: 520px) {
+  .periodToolbar { padding-right: 14px; padding-left: 14px; }
+  .periodSelect, .dateField { min-width: min(100%, 145px); }
+  .pageControls button { padding: 0 7px; font-size: 10px; }
+}
+
+
+/* Refined period picker and compact POS summary cards */
+.toolbar {
+  align-items: center;
+}
+.summaryStats {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+.transactionCountCard,
+.revenueCard {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  border: 1px solid #eee5dc;
+  border-radius: 12px;
+  background: #fffdfb;
+}
+.transactionCountCard {
+  min-width: 145px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+}
+.statLabel,
+.revenueLabel {
+  color: #766b62;
+  font-size: 10px;
+  font-weight: 650;
+}
+.transactionCountCard > strong {
+  color: #302923;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.statHint,
+.revenueHint {
+  color: #94877d;
+  font-size: 9px;
+}
+.revenueCard {
+  min-width: 220px;
+  border-color: #d9c1a9;
+  background: linear-gradient(135deg, #fff8ef 0%, #f7eadb 100%);
+  box-shadow: 0 4px 12px rgb(103 68 47 / 7%);
+}
+.revenueIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: #765039;
+  color: #fff8ef;
+}
+.revenueIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.revenueContent {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.revenueContent > strong {
+  color: #68432d;
+  font-size: 19px;
+  font-weight: 850;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.revenueLabel {
+  color: #76543e;
+}
+.revenueHint {
+  color: #94755e;
+}
+.periodToolbar {
+  align-items: center;
+  padding-top: 2px;
+}
+.periodSelect {
+  min-width: 0;
+  gap: 6px;
+}
+.periodLabel {
+  color: #766b62;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.periodDropdown {
+  position: relative;
+  width: 220px;
+  z-index: 20;
+}
+.periodTrigger {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #ded0c3;
+  border-radius: 10px;
+  background: #fff;
+  color: #49372a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  box-shadow: 0 2px 6px rgb(48 35 25 / 4%);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+.periodTrigger:hover,
+.periodTrigger[aria-expanded='true'] {
+  border-color: #9a765b;
+  background: #fffaf5;
+  box-shadow: 0 0 0 3px rgb(154 118 91 / 12%);
+}
+.periodTrigger > svg:first-child {
+  width: 17px;
+  height: 17px;
+  color: #896346;
+}
+.periodTrigger > span {
+  flex: 1;
+}
+.periodTrigger > svg:last-child {
+  width: 16px;
+  height: 16px;
+  color: #89796c;
+  transition: transform 140ms ease;
+}
+.periodTrigger > .periodChevronOpen {
+  transform: rotate(180deg);
+}
+.periodMenu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  width: 100%;
+  max-height: 330px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #e8ded4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgb(42 31 23 / 16%);
+  animation: periodMenuIn 120ms ease-out;
+}
+@keyframes periodMenuIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.periodOption,
+.periodOptionActive {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #493f37;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background 120ms ease, color 120ms ease;
+}
+.periodOption:hover {
+  background: #f8f3ee;
+}
+.periodOptionActive {
+  background: #f5ebe1;
+  color: #68432d;
+}
+.periodOptionActive:hover {
+  background: #efe0d2;
+}
+.periodOptionText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.periodOptionText strong {
+  font-size: 11px;
+  font-weight: 750;
+}
+.periodOptionText small {
+  color: #92857a;
+  font-size: 9px;
+  font-weight: 450;
+}
+.periodOptionActive .periodOptionText small {
+  color: #8a6b53;
+}
+.periodOptionActive > svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: #795239;
+}
+.periodTrigger:focus-visible,
+.periodOption:focus-visible,
+.periodOptionActive:focus-visible {
+  outline: 3px solid #ba8b69;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .toolbar {
+    align-items: stretch;
+  }
+  .summaryStats {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .revenueCard {
+    flex: 1;
+  }
+}
+@media (max-width: 520px) {
+  .summaryStats {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 7px;
+  }
+  .transactionCountCard,
+  .revenueCard {
+    min-width: 0;
+    padding: 9px;
+  }
+  .revenueCard {
+    gap: 7px;
+  }
+  .revenueIcon {
+    width: 30px;
+    height: 30px;
+  }
+  .revenueContent > strong {
+    font-size: 15px;
+  }
+  .transactionCountCard > strong {
+    font-size: 19px;
+  }
+  .periodDropdown {
+    width: min(100%, 260px);
+  }
+}
