@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Package, ReceiptText, Search } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CalendarDays, Check, Package, ReceiptText, Search } from 'lucide-react'
 import { TOSCO_CATEGORY } from '@/lib/tosco'
 import styles from './pos-transaction-history.module.css'
 
@@ -94,6 +94,7 @@ function formatDateTime(value: string) {
 export default function PosTransactionHistory({ sales, products, canCancel = false, onCancel, isSuperAdmin = false, hiddenSales = [], onHide }: PosTransactionHistoryProps) {
   const [query, setQuery] = useState('')
   const [period, setPeriod] = useState('today')
+  const [periodMenuOpen, setPeriodMenuOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(() => localDateInputValue(new Date()))
   const [rangeStart, setRangeStart] = useState(() => localDateInputValue(new Date()))
   const [rangeEnd, setRangeEnd] = useState(() => localDateInputValue(new Date()))
@@ -167,35 +168,85 @@ export default function PosTransactionHistory({ sales, products, canCancel = fal
             data-testid="pos-history-search"
           />
         </label>
-        <div className={styles.summary} aria-live="polite">
-          {showHidden ? (
-            <>
-              <span><b>{hiddenSales.length}</b> transaksi tersembunyi</span>
-              <span>Omzet aktif <b>{currency(totalRevenue)}</b></span>
-            </>
-          ) : (
-            <>
-              <span><b>{filteredSales.length}</b> transaksi ditemukan</span>
-              <span>Total penjualan <b>{currency(filteredRevenue)}</b></span>
-            </>
-          )}
-        </div>
+        {showHidden ? (
+          <div className={styles.summary} aria-live="polite">
+            <span><b>{hiddenSales.length}</b> transaksi tersembunyi</span>
+            <span>Omzet aktif <b>{currency(totalRevenue)}</b></span>
+          </div>
+        ) : (
+          <div className={styles.summaryStats} aria-live="polite">
+            <div className={styles.transactionCountCard}>
+              <span className={styles.statLabel}>Transaksi ditemukan</span>
+              <strong>{filteredSales.length}</strong>
+              <span className={styles.statHint}>Sesuai filter periode</span>
+            </div>
+            <div className={styles.revenueCard}>
+              <span className={styles.revenueIcon} aria-hidden="true"><ReceiptText /></span>
+              <div className={styles.revenueContent}>
+                <span className={styles.revenueLabel}>Total penjualan</span>
+                <strong>{currency(filteredRevenue)}</strong>
+                <span className={styles.revenueHint}>Transaksi berhasil</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {!showHidden && (
         <div className={styles.periodToolbar} aria-label="Filter periode riwayat transaksi">
-          <label className={styles.periodSelect}>
-            <span>Periode</span>
-            <select value={period} onChange={event => { setPeriod(event.target.value); setCurrentPage(1) }} aria-label="Pilih periode riwayat transaksi">
-              <option value="today">Hari ini</option>
-              <option value="date">Pilih tanggal</option>
-              <option value="week">Minggu ini</option>
-              <option value="month">Bulan ini</option>
-              <option value="year">Tahun ini</option>
-              <option value="custom">Rentang tanggal</option>
-              <option value="all">Semua tanggal</option>
-            </select>
-          </label>
+          <div className={styles.periodSelect}>
+            <span className={styles.periodLabel}>Periode transaksi</span>
+            <div className={styles.periodDropdown}>
+              <button
+                type="button"
+                className={styles.periodTrigger}
+                aria-haspopup="listbox"
+                aria-expanded={periodMenuOpen}
+                aria-label="Pilih periode riwayat transaksi"
+                onClick={() => setPeriodMenuOpen(open => !open)}
+              >
+                <CalendarDays aria-hidden="true" />
+                <span>{[
+                  ['today', 'Hari ini'],
+                  ['date', 'Pilih tanggal'],
+                  ['week', 'Minggu ini'],
+                  ['month', 'Bulan ini'],
+                  ['year', 'Tahun ini'],
+                  ['custom', 'Rentang tanggal'],
+                  ['all', 'Semua tanggal'],
+                ].find(([value]) => value === period)?.[1]}</span>
+                <ChevronDown className={periodMenuOpen ? styles.periodChevronOpen : ''} aria-hidden="true" />
+              </button>
+              {periodMenuOpen && (
+                <div className={styles.periodMenu} role="listbox" aria-label="Pilihan periode">
+                  {[
+                    ['today', 'Hari ini', 'Transaksi pada hari berjalan'],
+                    ['date', 'Pilih tanggal', 'Lihat satu tanggal tertentu'],
+                    ['week', 'Minggu ini', 'Senin sampai Minggu'],
+                    ['month', 'Bulan ini', 'Seluruh transaksi bulan berjalan'],
+                    ['year', 'Tahun ini', 'Seluruh transaksi tahun berjalan'],
+                    ['custom', 'Rentang tanggal', 'Tentukan tanggal mulai dan akhir'],
+                    ['all', 'Semua tanggal', 'Tanpa batasan periode'],
+                  ].map(([value, label, description]) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={period === value}
+                      className={period === value ? styles.periodOptionActive : styles.periodOption}
+                      key={value}
+                      onClick={() => { setPeriod(value); setCurrentPage(1); setPeriodMenuOpen(false) }}
+                    >
+                      <span className={styles.periodOptionText}>
+                        <strong>{label}</strong>
+                        <small>{description}</small>
+                      </span>
+                      {period === value && <Check aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
           {period === 'date' && (
             <label className={styles.dateField}>
               <span>Tanggal</span>
