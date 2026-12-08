@@ -515,7 +515,7 @@ export default function DashboardOverview({ user }: { user: User }) {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.dashboardRedesign}`}>
       <div className={styles.pageHeader}>
         <div>
           <div className={styles.breadcrumb}><span>RINGKASAN</span><ArrowRight aria-hidden="true" size={13} /><span>OVERVIEW</span></div>
