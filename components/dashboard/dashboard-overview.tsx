@@ -623,7 +623,7 @@ export default function DashboardOverview({ user }: { user: User }) {
             <div className={styles.salesInsightGrid} aria-label="Sorotan penjualan">
               <div className={styles.salesInsightCard}>
                 <span className={styles.salesInsightIcon}><ShoppingBasket aria-hidden="true" size={15} /></span>
-                <div><small>Rata-rata transaksi</small><strong>{currentSales.length ? formatCurrency(averageTransaction) : '—'}</strong><span>Nilai omzet per transaksi</span></div>
+                <div><small>Rata-rata nilai transaksi</small><strong>{currentSales.length ? formatCurrency(averageTransaction) : '—'}</strong><span>Total omzet ÷ jumlah transaksi valid</span></div>
               </div>
               <div className={styles.salesInsightCard}>
                 <span className={styles.salesInsightIcon}><TrendingUp aria-hidden="true" size={15} /></span>
