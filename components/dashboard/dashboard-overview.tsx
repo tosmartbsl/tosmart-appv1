@@ -782,7 +782,7 @@ export default function DashboardOverview({ user }: { user: User }) {
           </section>
         </div>,
         document.body,
-      )}}
+      )}
 
       <footer className={styles.dashboardFooter}>
         <span><i /> Data berasal dari transaksi dan inventori Tosmart</span>
