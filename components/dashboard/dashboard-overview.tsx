@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import useSWR from 'swr'
 import Link from 'next/link'
 import {
@@ -105,6 +106,9 @@ type TopProduct = {
   quantity: number
   revenue: number
   stock?: number
+  unit?: string
+  price?: number
+  cost?: number
 }
 
 const DEFAULT_CATEGORIES = [
@@ -340,8 +344,22 @@ function MetricCard({ metric }: { metric: Metric }) {
 export default function DashboardOverview({ user }: { user: User }) {
   const [range, setRange] = useState<Range>('week')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const [selectedTopProduct, setSelectedTopProduct] = useState<TopProduct | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
+  useEffect(() => {
+    if (!selectedTopProduct) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedTopProduct(null)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [selectedTopProduct])
   const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
   const canViewPurchaseSummary = roleHasPermission(user.role, PERMISSIONS.dashboardView) || roleHasPermission(user.role, PERMISSIONS.purchasingView)
   const canViewProducts = roleHasPermission(user.role, PERMISSIONS.productsView)
@@ -435,6 +453,9 @@ export default function DashboardOverview({ user }: { user: User }) {
         quantity: 0,
         revenue: 0,
         stock: product?.stock,
+        unit: product?.unit || 'unit',
+        price: product?.price,
+        cost: product?.cost,
       }
       current.quantity += Number(item.quantity || 0)
       current.revenue += Number(item.price || 0) * Number(item.quantity || 0)
@@ -444,6 +465,9 @@ export default function DashboardOverview({ user }: { user: User }) {
   }, [currentSales, productsById, productsBySku, selectedCategory])
 
   const chartSeries = useMemo(() => createChartSeries(range, now, sales, windows), [now, range, sales, windows])
+  const averageTransaction = currentSales.length ? currentRevenue / currentSales.length : 0
+  const bestSalesPoint = chartSeries.reduce<ChartPoint | null>((best, point) => !best || point.sales > best.sales ? point : best, null)
+  const previousPeriodLabel = range === 'today' ? 'Kemarin' : range === 'week' ? '7 hari sebelumnya' : range === 'month' ? 'Bulan sebelumnya' : 'Tahun sebelumnya'
   const metrics: Metric[] = [
     {
       label: 'Omzet penjualan',
@@ -515,7 +539,7 @@ export default function DashboardOverview({ user }: { user: User }) {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.dashboardRedesign}`}>
       <div className={styles.pageHeader}>
         <div>
           <div className={styles.breadcrumb}><span>RINGKASAN</span><ArrowRight aria-hidden="true" size={13} /><span>OVERVIEW</span></div>
@@ -596,6 +620,37 @@ export default function DashboardOverview({ user }: { user: User }) {
               </AreaChart>
             </ChartContainer>
             {!currentRevenue && <p className={styles.chartEmptyNote}>Belum ada omzet pada periode ini. <Link href="/pos">Mulai transaksi <ArrowRight aria-hidden="true" size={13} /></Link></p>}
+            <div className={styles.salesInsightGrid} aria-label="Sorotan penjualan">
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><ShoppingBasket aria-hidden="true" size={15} /></span>
+                <div><small>Rata-rata nilai transaksi</small><strong>{currentSales.length ? formatCurrency(averageTransaction) : '—'}</strong><span>Total omzet ÷ jumlah transaksi valid</span></div>
+              </div>
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><TrendingUp aria-hidden="true" size={15} /></span>
+                <div><small>Waktu penjualan tertinggi</small><strong>{bestSalesPoint && bestSalesPoint.sales > 0 ? bestSalesPoint.label : '—'}</strong><span>{bestSalesPoint && bestSalesPoint.sales > 0 ? formatCurrency(bestSalesPoint.sales) : 'Belum ada penjualan'}</span></div>
+              </div>
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><ArrowUpRight aria-hidden="true" size={15} /></span>
+                <div><small>Perbandingan omzet</small><strong>{makeTrend(currentRevenue, previousRevenue).label}</strong><span>Dibanding {previousPeriodLabel.toLocaleLowerCase('id-ID')}</span></div>
+              </div>
+            </div>
+            <section className={styles.salesAnalysisGrid} aria-label="Analisis dan ringkasan penjualan">
+              <article className={styles.salesAnalysisCard}>
+                <span className={styles.salesAnalysisEyebrow}>KATEGORI UNGGULAN</span>
+                <strong>{leadingCategory?.amount ? leadingCategory.name : 'Belum ada kategori unggulan'}</strong>
+                <span>{leadingCategory?.amount ? `${formatCurrency(leadingCategory.amount)} · ${categoryRevenue ? ((leadingCategory.amount / categoryRevenue) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 0}% dari omzet kategori` : 'Data kategori akan muncul setelah transaksi tercatat.'}</span>
+              </article>
+              <article className={styles.salesAnalysisCard}>
+                <span className={styles.salesAnalysisEyebrow}>PRODUK TERATAS</span>
+                <strong>{topProducts[0]?.name || 'Belum ada produk terjual'}</strong>
+                <span>{topProducts[0] ? `${formatNumber(topProducts[0].quantity)} unit terjual · ${formatCurrency(topProducts[0].revenue)} omzet` : 'Produk terlaris akan ditampilkan di sini.'}</span>
+              </article>
+              <article className={styles.salesAnalysisNarrative}>
+                <span className={styles.salesAnalysisEyebrow}>EXECUTIVE SUMMARY</span>
+                <strong>{currentSales.length ? 'Sorotan performa toko' : 'Menunggu transaksi pertama'}</strong>
+                <p>{briefing}</p>
+              </article>
+            </section>
           </CardContent>
         </Card>
 
@@ -672,7 +727,7 @@ export default function DashboardOverview({ user }: { user: User }) {
             {topProducts.length ? (
               <div className={styles.productList}>
                 {topProducts.map((product, index) => (
-                  <div className={styles.productRow} key={product.key}>
+                  <button className={styles.productRow} key={product.key} type="button" onClick={() => setSelectedTopProduct(product)} aria-label={`Lihat detail ${product.name}`}>
                     <span className={`${styles.productRank} ${styles[`rank${index + 1}`]}`}>{String(index + 1).padStart(2, '0')}</span>
                     <span className={styles.productInfo}>
                       <strong>{product.name}</strong>
@@ -680,7 +735,7 @@ export default function DashboardOverview({ user }: { user: User }) {
                     </span>
                     <span className={styles.productUnits}>{formatNumber(product.quantity)} unit</span>
                     <span className={styles.productRevenue}>{formatCurrency(product.revenue)}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -728,6 +783,40 @@ export default function DashboardOverview({ user }: { user: User }) {
           </CardContent>
         </Card>
       </div>
+
+      {selectedTopProduct && typeof document !== 'undefined' && createPortal(
+        <div
+          className={styles.productModalBackdrop}
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedTopProduct(null) }}
+        >
+          <section className={styles.productModal} role="dialog" aria-modal="true" aria-labelledby="top-product-dialog-title">
+            <div className={styles.productModalHeader}>
+              <div className={styles.productModalHeading}>
+                <span className={styles.productModalIcon}><Package aria-hidden="true" size={21} /></span>
+                <div>
+                  <p className={styles.productModalEyebrow}>RINGKASAN PRODUK</p>
+                  <h2 id="top-product-dialog-title">{selectedTopProduct.name}</h2>
+                  <p className={styles.productModalMeta}>{selectedTopProduct.sku} <span>·</span> {selectedTopProduct.category}</p>
+                </div>
+              </div>
+              <button className={styles.productModalClose} type="button" onClick={() => setSelectedTopProduct(null)} aria-label="Tutup detail produk">×</button>
+            </div>
+            <div className={styles.productModalStats}>
+              <div><span>Total terjual</span><strong>{formatNumber(selectedTopProduct.quantity)} {selectedTopProduct.unit || 'unit'}</strong></div>
+              <div><span>Total omzet</span><strong>{formatCurrency(selectedTopProduct.revenue)}</strong></div>
+            </div>
+            <div className={styles.productModalDetails}>
+              <div><span>Harga jual katalog</span><strong>{selectedTopProduct.price == null ? '—' : formatCurrency(selectedTopProduct.price)}</strong></div>
+              <div><span>HPP katalog</span><strong>{selectedTopProduct.cost == null ? '—' : formatCurrency(selectedTopProduct.cost)}</strong></div>
+              <div><span>Stok tersedia</span><strong>{selectedTopProduct.stock == null ? '—' : `${formatNumber(selectedTopProduct.stock)} ${selectedTopProduct.unit || 'unit'}`}</strong></div>
+            </div>
+            <p className={styles.productModalNote}>Detail penjualan mengikuti periode dan filter kategori yang sedang dipilih.</p>
+            <button className={styles.productModalAction} type="button" onClick={() => setSelectedTopProduct(null)}>Tutup</button>
+          </section>
+        </div>,
+        document.body,
+      )}
 
       <footer className={styles.dashboardFooter}>
         <span><i /> Data berasal dari transaksi dan inventori Tosmart</span>
