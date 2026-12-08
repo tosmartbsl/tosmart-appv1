@@ -873,3 +873,407 @@
     transform: none;
   }
 }
+
+
+/* Dashboard visual polish — presentation only */
+.page {
+  max-width: 1600px;
+  padding-top: 32px;
+  padding-bottom: 36px;
+  color: #38291f;
+}
+
+.pageHeader {
+  margin-bottom: 22px;
+}
+
+.pageHeader h1 {
+  font-size: clamp(28px, 2.5vw, 36px);
+  letter-spacing: -1.35px;
+}
+
+.greeting {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.rangeControl,
+.exportButton {
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.rangeControl {
+  box-shadow: 0 2px 8px #49332208;
+}
+
+.briefing {
+  min-height: 88px;
+  padding: 17px 21px;
+  margin-bottom: 17px;
+  border-radius: 18px;
+  box-shadow: 0 7px 22px #4933220a;
+}
+
+.briefingIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+
+.briefingCopy strong {
+  font-size: 13px;
+}
+
+.briefingCopy p {
+  font-size: 11px;
+}
+
+.metricsGrid {
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+.metricCard {
+  min-height: 144px;
+  padding: 17px 18px 16px;
+  border-radius: 18px;
+  box-shadow: 0 7px 22px #4933220a;
+}
+
+.metricLabel {
+  font-size: 11px;
+}
+
+.metricIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.metricValue {
+  font-size: clamp(21px, 2vw, 27px);
+  letter-spacing: -.9px;
+}
+
+.metricFoot {
+  margin-top: 9px;
+  font-size: 10px;
+}
+
+.trend {
+  padding: 5px 8px;
+  font-size: 9px;
+}
+
+.primaryGrid,
+.secondaryGrid {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.panel {
+  padding: 20px;
+  border-color: #e9ded3;
+  border-radius: 18px;
+  box-shadow: 0 8px 26px #4933220a;
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+
+.panel:hover {
+  border-color: #dfcdbb;
+  box-shadow: 0 12px 30px #49332210;
+}
+
+.panelTitle {
+  font-size: 14px;
+}
+
+.panelDescription {
+  margin-top: 6px;
+  font-size: 10px;
+}
+
+.chartSummary {
+  gap: 10px;
+  margin-top: 18px;
+  margin-bottom: 5px;
+}
+
+.chartSummary > strong {
+  font-size: clamp(22px, 2vw, 27px);
+  letter-spacing: -.8px;
+}
+
+.summaryChange {
+  padding: 5px 8px;
+  font-size: 9px;
+}
+
+.summaryCaption {
+  font-size: 10px;
+}
+
+.legend {
+  gap: 13px;
+}
+
+.legend span {
+  font-size: 9px;
+}
+
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.salesChart {
+  height: 278px;
+  min-height: 278px;
+  margin-top: 12px;
+}
+
+.salesChart :global(.recharts-cartesian-axis-tick_text) {
+  fill: #8d7d6e;
+  font-size: 10px;
+}
+
+.salesChart :global(.recharts-cartesian-grid-horizontal line) {
+  stroke: #eee5dc;
+  stroke-dasharray: 3 5;
+}
+
+.salesChart :global(.recharts-tooltip-cursor) {
+  stroke: #b99a7d;
+  stroke-dasharray: 4 4;
+}
+
+.categoryContent {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.donutWrap {
+  width: min(100%, 238px);
+  height: 220px;
+}
+
+.donutChart {
+  min-height: 220px;
+}
+
+.donutCenter {
+  width: 142px;
+}
+
+.donutCenter span {
+  font-size: 9px;
+}
+
+.donutCenter strong {
+  font-size: 14px;
+}
+
+.categoryLegend {
+  gap: 4px;
+}
+
+.categoryRow {
+  min-height: 34px;
+  padding: 7px 9px;
+  border-radius: 10px;
+}
+
+.categoryName {
+  gap: 9px;
+  font-size: 10px;
+}
+
+.categoryName i {
+  width: 9px;
+  height: 9px;
+}
+
+.categoryRow strong {
+  font-size: 10px;
+}
+
+.productList,
+.stockList {
+  margin-top: 15px;
+}
+
+.productRow,
+.stockRow {
+  min-height: 60px;
+  padding: 10px 3px;
+  border-color: #f0e8e0;
+}
+
+.productRank {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 10px;
+}
+
+.productInfo strong,
+.stockInfo strong {
+  font-size: 11px;
+}
+
+.productInfo small,
+.stockInfo small {
+  font-size: 9px;
+}
+
+.productUnits,
+.productRevenue {
+  font-size: 10px;
+}
+
+.stockIcon {
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+}
+
+.stockValue {
+  font-size: 13px;
+}
+
+.stockCount {
+  padding: 7px 10px;
+  font-size: 9px;
+}
+
+.dashboardFooter {
+  padding-top: 20px;
+  font-size: 9px;
+}
+
+.dashboardFooter button {
+  padding: 5px 7px;
+  border-radius: 7px;
+}
+
+.rangeControl:focus-within,
+.exportButton:focus-visible,
+.categoryRow:focus-visible,
+.clearCategory:focus-visible,
+.panelTextAction:focus-visible,
+.panelAction:focus-visible,
+.briefingLink:focus-visible,
+.stockRow:focus-visible,
+.dashboardFooter button:focus-visible {
+  outline: 3px solid #805a3c38;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1120px) {
+  .metricsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .panel {
+    padding: 18px;
+  }
+
+  .salesChart {
+    height: 260px;
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 22px 14px 28px;
+  }
+
+  .briefing {
+    min-height: 0;
+    padding: 14px;
+    border-radius: 15px;
+  }
+
+  .briefingCopy p {
+    font-size: 10px;
+  }
+
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .metricCard {
+    min-height: 128px;
+    padding: 13px;
+    border-radius: 15px;
+  }
+
+  .metricLabel {
+    font-size: 9px;
+  }
+
+  .metricValue {
+    font-size: clamp(17px, 5vw, 21px);
+  }
+
+  .metricFoot {
+    font-size: 8px;
+  }
+
+  .panel {
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .salesChart {
+    height: 230px;
+    min-height: 230px;
+  }
+
+  .legend {
+    gap: 7px;
+  }
+
+  .legend span {
+    font-size: 7px;
+  }
+
+  .chartSummary > strong {
+    font-size: 21px;
+  }
+
+  .donutWrap {
+    height: 200px;
+  }
+
+  .donutChart {
+    min-height: 200px;
+  }
+
+  .dashboardFooter {
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 390px) {
+  .metricsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .metricCard {
+    min-height: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}
