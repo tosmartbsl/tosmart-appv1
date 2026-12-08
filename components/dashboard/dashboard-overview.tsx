@@ -105,6 +105,9 @@ type TopProduct = {
   quantity: number
   revenue: number
   stock?: number
+  unit?: string
+  price?: number
+  cost?: number
 }
 
 const DEFAULT_CATEGORIES = [
@@ -340,6 +343,7 @@ function MetricCard({ metric }: { metric: Metric }) {
 export default function DashboardOverview({ user }: { user: User }) {
   const [range, setRange] = useState<Range>('week')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const [selectedTopProduct, setSelectedTopProduct] = useState<TopProduct | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
   const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
@@ -435,6 +439,9 @@ export default function DashboardOverview({ user }: { user: User }) {
         quantity: 0,
         revenue: 0,
         stock: product?.stock,
+        unit: product?.unit || 'unit',
+        price: product?.price,
+        cost: product?.cost,
       }
       current.quantity += Number(item.quantity || 0)
       current.revenue += Number(item.price || 0) * Number(item.quantity || 0)
@@ -672,7 +679,7 @@ export default function DashboardOverview({ user }: { user: User }) {
             {topProducts.length ? (
               <div className={styles.productList}>
                 {topProducts.map((product, index) => (
-                  <div className={styles.productRow} key={product.key}>
+                  <button className={styles.productRow} key={product.key} type="button" onClick={() => setSelectedTopProduct(product)} aria-label={`Lihat detail ${product.name}`}>
                     <span className={`${styles.productRank} ${styles[`rank${index + 1}`]}`}>{String(index + 1).padStart(2, '0')}</span>
                     <span className={styles.productInfo}>
                       <strong>{product.name}</strong>
@@ -680,7 +687,7 @@ export default function DashboardOverview({ user }: { user: User }) {
                     </span>
                     <span className={styles.productUnits}>{formatNumber(product.quantity)} unit</span>
                     <span className={styles.productRevenue}>{formatCurrency(product.revenue)}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -728,6 +735,31 @@ export default function DashboardOverview({ user }: { user: User }) {
           </CardContent>
         </Card>
       </div>
+
+      {selectedTopProduct && (
+        <div className={styles.productModalBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedTopProduct(null) }}>
+          <section className={styles.productModal} role="dialog" aria-modal="true" aria-labelledby="top-product-dialog-title">
+            <div className={styles.productModalHeader}>
+              <span className={styles.productModalIcon}><Package aria-hidden="true" size={21} /></span>
+              <button className={styles.productModalClose} type="button" onClick={() => setSelectedTopProduct(null)} aria-label="Tutup detail produk">×</button>
+            </div>
+            <p className={styles.productModalEyebrow}>DETAIL PRODUK TERLARIS</p>
+            <h2 id="top-product-dialog-title">{selectedTopProduct.name}</h2>
+            <p className={styles.productModalMeta}>{selectedTopProduct.sku} <span>·</span> {selectedTopProduct.category}</p>
+            <div className={styles.productModalStats}>
+              <div><span>Terjual</span><strong>{formatNumber(selectedTopProduct.quantity)} {selectedTopProduct.unit || 'unit'}</strong></div>
+              <div><span>Total omzet</span><strong>{formatCurrency(selectedTopProduct.revenue)}</strong></div>
+            </div>
+            <div className={styles.productModalDetails}>
+              <div><span>Harga jual katalog</span><strong>{selectedTopProduct.price == null ? '—' : formatCurrency(selectedTopProduct.price)}</strong></div>
+              <div><span>HPP katalog</span><strong>{selectedTopProduct.cost == null ? '—' : formatCurrency(selectedTopProduct.cost)}</strong></div>
+              <div><span>Stok tersedia</span><strong>{selectedTopProduct.stock == null ? '—' : `${formatNumber(selectedTopProduct.stock)} ${selectedTopProduct.unit || 'unit'}`}</strong></div>
+            </div>
+            <p className={styles.productModalNote}>Ringkasan penjualan mengikuti periode dan filter kategori yang sedang dipilih.</p>
+            <button className={styles.productModalAction} type="button" onClick={() => setSelectedTopProduct(null)}>Tutup detail</button>
+          </section>
+        </div>
+      )}
 
       <footer className={styles.dashboardFooter}>
         <span><i /> Data berasal dari transaksi dan inventori Tosmart</span>
