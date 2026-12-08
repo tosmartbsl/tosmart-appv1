@@ -634,6 +634,23 @@ export default function DashboardOverview({ user }: { user: User }) {
                 <div><small>Perbandingan omzet</small><strong>{makeTrend(currentRevenue, previousRevenue).label}</strong><span>Dibanding {previousPeriodLabel.toLocaleLowerCase('id-ID')}</span></div>
               </div>
             </div>
+            <section className={styles.salesAnalysisGrid} aria-label="Analisis dan ringkasan penjualan">
+              <article className={styles.salesAnalysisCard}>
+                <span className={styles.salesAnalysisEyebrow}>KATEGORI UNGGULAN</span>
+                <strong>{leadingCategory?.amount ? leadingCategory.name : 'Belum ada kategori unggulan'}</strong>
+                <span>{leadingCategory?.amount ? `${formatCurrency(leadingCategory.amount)} · ${categoryRevenue ? ((leadingCategory.amount / categoryRevenue) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 0}% dari omzet kategori` : 'Data kategori akan muncul setelah transaksi tercatat.'}</span>
+              </article>
+              <article className={styles.salesAnalysisCard}>
+                <span className={styles.salesAnalysisEyebrow}>PRODUK TERATAS</span>
+                <strong>{topProducts[0]?.name || 'Belum ada produk terjual'}</strong>
+                <span>{topProducts[0] ? `${formatNumber(topProducts[0].quantity)} unit terjual · ${formatCurrency(topProducts[0].revenue)} omzet` : 'Produk terlaris akan ditampilkan di sini.'}</span>
+              </article>
+              <article className={styles.salesAnalysisNarrative}>
+                <span className={styles.salesAnalysisEyebrow}>EXECUTIVE SUMMARY</span>
+                <strong>{currentSales.length ? 'Sorotan performa toko' : 'Menunggu transaksi pertama'}</strong>
+                <p>{briefing}</p>
+              </article>
+            </section>
           </CardContent>
         </Card>
 
