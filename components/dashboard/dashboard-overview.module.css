@@ -873,3 +873,120 @@
     transform: none;
   }
 }
+
+
+/* Dashboard UI refresh: scoped presentation overrides only. */
+.dashboardRedesign { max-width:1680px; padding-top:24px; padding-bottom:38px; background:#f7f5f1; }
+.dashboardRedesign .pageHeader {
+ position:relative; overflow:hidden; min-height:174px; padding:25px 30px; margin-bottom:18px;
+ border:1px solid #3d3027; border-radius:22px;
+ background:radial-gradient(ellipse at 88% 120%,#9d7954 0%,transparent 42%),linear-gradient(115deg,#30251e 0%,#493629 55%,#624932 100%);
+ box-shadow:0 14px 32px #34261c20;
+}
+.dashboardRedesign .pageHeader:after { position:absolute; right:9%; bottom:-115px; width:280px; height:280px; border:1px solid #ffffff18; border-radius:50%; box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06; content:''; pointer-events:none; }
+.dashboardRedesign .breadcrumb { color:#d0bda9; }
+.dashboardRedesign .breadcrumb svg { color:#a88b6e; }
+.dashboardRedesign .eyebrow { margin-top:17px; color:#d8b995; letter-spacing:1.7px; }
+.dashboardRedesign .pageHeader h1 { color:#fffaf4; font-size:clamp(30px,3vw,39px); letter-spacing:-1.5px; }
+.dashboardRedesign .greeting { color:#d8c9bb; font-size:12px; }
+.dashboardRedesign .controls { position:relative; z-index:1; }
+.dashboardRedesign .rangeControl { min-height:43px; border-color:#ffffff30; background:#ffffff12; color:#fff8ef; backdrop-filter:blur(8px); }
+.dashboardRedesign .rangeControl svg { color:#e2c29f; }
+.dashboardRedesign .rangeControl select { color:#fff8ef; }
+.dashboardRedesign .rangeControl option { color:#3f3025; }
+.dashboardRedesign .exportButton { min-height:43px; border-color:#f2e4d3; background:#f5e9dc; color:#493629; box-shadow:0 5px 14px #17100b20; }
+.dashboardRedesign .exportButton:hover { border-color:#fff; background:#fffaf4; color:#35271e; }
+.dashboardRedesign .briefing { min-height:86px; padding:17px 21px; margin-bottom:17px; border-color:#e9dfd4; border-radius:17px; background:linear-gradient(110deg,#fff 0%,#f5eee6 100%); box-shadow:0 5px 18px #49332208; }
+.dashboardRedesign .briefingIcon { width:46px; height:46px; border-radius:14px; background:#eee2d6; color:#704d32; box-shadow:none; }
+.dashboardRedesign .briefingCopy strong { color:#433126; font-size:13px; }
+.dashboardRedesign .briefingCopy p { color:#817469; font-size:11px; }
+.dashboardRedesign .briefingLink { padding:10px 13px; border:1px solid #e8ddd1; border-radius:10px; background:#fff; }
+.dashboardRedesign .metricsGrid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:13px; margin-bottom:18px; }
+.dashboardRedesign .metricCard { min-height:145px; padding:17px 17px 15px; border:1px solid #e9e1d8; border-radius:17px; background:#fff; box-shadow:0 5px 18px #49332208; }
+.dashboardRedesign .metricCard:before { position:absolute; top:0; right:17px; left:17px; height:3px; border-radius:0 0 5px 5px; background:#8c6748; content:''; }
+.dashboardRedesign .metricTeal:before { background:#779184; }
+.dashboardRedesign .metricBlue:before { background:#7b8d9c; }
+.dashboardRedesign .metricOrange:before { background:#c08b5e; }
+.dashboardRedesign .metricLabel { color:#817469; font-size:10px; }
+.dashboardRedesign .metricIcon { width:36px; height:36px; border-radius:12px; background:#f2eae2; color:#78563b; }
+.dashboardRedesign .metricTeal .metricIcon { background:#edf2ee; color:#648071; }
+.dashboardRedesign .metricBlue .metricIcon { background:#edf1f4; color:#647d91; }
+.dashboardRedesign .metricOrange .metricIcon { background:#f8efe6; color:#a87549; }
+.dashboardRedesign .metricValue { color:#33271f; font-size:clamp(19px,1.65vw,25px); letter-spacing:-.9px; }
+.dashboardRedesign .metricFoot { color:#988d82; font-size:9px; }
+.dashboardRedesign .trend { padding:4px 8px; background:#edf3ee; color:#52745d; font-size:9px; }
+.dashboardRedesign .trendDown { background:#f8eeea; color:#a3634d; }
+.dashboardRedesign .trendFlat { background:#f0eeeb; color:#82786f; }
+.dashboardRedesign .metricDecoration { display:none; }
+.dashboardRedesign .metricCard:hover { border-color:#d8c7b6; box-shadow:0 12px 26px #49332212; }
+.dashboardRedesign .primaryGrid,.dashboardRedesign .secondaryGrid { grid-template-columns:minmax(0,1.7fr) minmax(320px,.95fr); gap:17px; margin-top:17px; }
+.dashboardRedesign .panel { padding:21px; border:1px solid #e9e1d8; border-radius:19px; background:#fff; box-shadow:0 6px 22px #49332208; }
+.dashboardRedesign .panelHeader { align-items:flex-start; gap:14px; }
+.dashboardRedesign .panelTitle { color:#392c22; font-size:14px; }
+.dashboardRedesign .panelDescription { margin-top:6px; color:#978a7e; font-size:10px; }
+.dashboardRedesign .legend { gap:13px; }
+.dashboardRedesign .legend span { color:#877a6e; font-size:9px; }
+.dashboardRedesign .legend i { width:9px; height:9px; border-radius:3px; }
+.dashboardRedesign .legendCurrent { background:#79563a; }
+.dashboardRedesign .legendPrevious { background:#cdb9a5; }
+.dashboardRedesign .chartSummary { gap:10px; margin-top:19px; }
+.dashboardRedesign .chartSummary>strong { color:#33271f; font-size:clamp(23px,2.2vw,29px); letter-spacing:-1px; }
+.dashboardRedesign .summaryChange { padding:5px 9px; background:#edf3ee; color:#52745d; font-size:9px; }
+.dashboardRedesign .summaryDown { background:#f8eeea; color:#a3634d; }
+.dashboardRedesign .summaryFlat { background:#f0eeeb; color:#82786f; }
+.dashboardRedesign .summaryCaption { color:#9a8e82; font-size:10px; }
+.dashboardRedesign .salesChart { height:292px; min-height:292px; margin-top:11px; }
+.dashboardRedesign .salesChart :global(.recharts-cartesian-axis-tick_text) { fill:#9a8e82; font-size:10px; }
+.dashboardRedesign .donutWrap { width:min(100%,238px); height:220px; }
+.dashboardRedesign .donutChart { min-height:220px; }
+.dashboardRedesign .donutCenter span { color:#9a8e82; font-size:9px; }
+.dashboardRedesign .donutCenter strong { color:#3e3025; font-size:14px; }
+.dashboardRedesign .categoryContent { gap:12px; padding-top:10px; }
+.dashboardRedesign .categoryLegend { gap:4px; }
+.dashboardRedesign .categoryRow { min-height:35px; padding:7px 9px; border:1px solid transparent; border-radius:10px; }
+.dashboardRedesign .categoryRow:hover,.dashboardRedesign .categoryRowActive { border-color:#eadfd3; background:#f8f3ee; }
+.dashboardRedesign .categoryName { gap:9px; color:#716458; font-size:10px; }
+.dashboardRedesign .categoryName i { width:9px; height:9px; }
+.dashboardRedesign .categoryRow strong { color:#4a392c; font-size:10px; }
+.dashboardRedesign .clearCategory { padding:7px 10px; border-radius:8px; background:#f2e9e0; font-size:10px; }
+.dashboardRedesign .productList,.dashboardRedesign .stockList { margin-top:15px; }
+.dashboardRedesign .productRow,.dashboardRedesign .stockRow { min-height:61px; padding:10px 5px; border-top-color:#f0eae4; }
+.dashboardRedesign .productRow:hover,.dashboardRedesign .stockRow:hover { background:#fbf8f5; }
+.dashboardRedesign .productRank { width:34px; height:34px; border-radius:11px; background:#f1e8df; color:#79563a; font-size:10px; }
+.dashboardRedesign .productInfo strong,.dashboardRedesign .stockInfo strong { color:#49382b; font-size:11px; }
+.dashboardRedesign .productInfo small,.dashboardRedesign .stockInfo small { color:#9a8e82; font-size:9px; }
+.dashboardRedesign .productUnits { color:#897c70; font-size:10px; }
+.dashboardRedesign .productRevenue { color:#443328; font-size:10px; }
+.dashboardRedesign .stockCount { padding:7px 10px; border:1px solid #f0e2d3; background:#fbf4ec; color:#9a704b; font-size:9px; }
+.dashboardRedesign .stockIcon,.dashboardRedesign .emptyIcon { width:36px; height:36px; border-radius:11px; background:#f3ebe3; color:#896343; }
+.dashboardRedesign .stockValue { color:#926443; font-size:13px; }
+.dashboardRedesign .emptyState { padding-top:26px; padding-bottom:18px; }
+.dashboardRedesign .emptyState strong { color:#49382b; font-size:11px; }
+.dashboardRedesign .emptyState p { color:#978a7e; font-size:10px; }
+.dashboardRedesign .dashboardFooter { padding:20px 3px 0; color:#9a8e82; font-size:9px; }
+@media(max-width:1120px) {
+ .dashboardRedesign .metricsGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .dashboardRedesign .primaryGrid,.dashboardRedesign .secondaryGrid { grid-template-columns:minmax(0,1.4fr) minmax(270px,1fr); }
+}
+@media(max-width:850px) {
+ .dashboardRedesign .pageHeader { padding:22px; }
+ .dashboardRedesign .primaryGrid,.dashboardRedesign .secondaryGrid { grid-template-columns:minmax(0,1fr); }
+ .dashboardRedesign .categoryContent { grid-template-columns:minmax(170px,.85fr) 1fr; }
+}
+@media(max-width:600px) {
+ .dashboardRedesign { padding:16px 12px 24px; }
+ .dashboardRedesign .pageHeader { min-height:0; padding:20px 17px; border-radius:17px; }
+ .dashboardRedesign .pageHeader:after { right:-110px; }
+ .dashboardRedesign .controls { justify-content:flex-start; }
+ .dashboardRedesign .metricsGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+ .dashboardRedesign .metricCard { min-height:132px; padding:14px 12px; }
+ .dashboardRedesign .metricValue { font-size:18px; }
+ .dashboardRedesign .panel { padding:15px; border-radius:15px; }
+ .dashboardRedesign .panelTitle { font-size:13px; }
+ .dashboardRedesign .salesChart { height:245px; min-height:245px; }
+ .dashboardRedesign .categoryContent { grid-template-columns:1fr; }
+}
+@media(max-width:390px) {
+ .dashboardRedesign .metricsGrid { grid-template-columns:1fr; }
+ .dashboardRedesign .metricCard { min-height:116px; }
+}
