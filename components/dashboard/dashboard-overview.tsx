@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import useSWR from 'swr'
 import Link from 'next/link'
 import {
@@ -346,6 +347,19 @@ export default function DashboardOverview({ user }: { user: User }) {
   const [selectedTopProduct, setSelectedTopProduct] = useState<TopProduct | null>(null)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [now, setNow] = useState<Date>(() => new Date())
+  useEffect(() => {
+    if (!selectedTopProduct) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedTopProduct(null)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [selectedTopProduct])
   const canViewSales = roleHasPermission(user.role, PERMISSIONS.posView)
   const canViewPurchaseSummary = roleHasPermission(user.role, PERMISSIONS.dashboardView) || roleHasPermission(user.role, PERMISSIONS.purchasingView)
   const canViewProducts = roleHasPermission(user.role, PERMISSIONS.productsView)
@@ -736,18 +750,26 @@ export default function DashboardOverview({ user }: { user: User }) {
         </Card>
       </div>
 
-      {selectedTopProduct && (
-        <div className={styles.productModalBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedTopProduct(null) }}>
+      {selectedTopProduct && typeof document !== 'undefined' && createPortal(
+        <div
+          className={styles.productModalBackdrop}
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedTopProduct(null) }}
+        >
           <section className={styles.productModal} role="dialog" aria-modal="true" aria-labelledby="top-product-dialog-title">
             <div className={styles.productModalHeader}>
-              <span className={styles.productModalIcon}><Package aria-hidden="true" size={21} /></span>
+              <div className={styles.productModalHeading}>
+                <span className={styles.productModalIcon}><Package aria-hidden="true" size={21} /></span>
+                <div>
+                  <p className={styles.productModalEyebrow}>RINGKASAN PRODUK</p>
+                  <h2 id="top-product-dialog-title">{selectedTopProduct.name}</h2>
+                  <p className={styles.productModalMeta}>{selectedTopProduct.sku} <span>·</span> {selectedTopProduct.category}</p>
+                </div>
+              </div>
               <button className={styles.productModalClose} type="button" onClick={() => setSelectedTopProduct(null)} aria-label="Tutup detail produk">×</button>
             </div>
-            <p className={styles.productModalEyebrow}>DETAIL PRODUK TERLARIS</p>
-            <h2 id="top-product-dialog-title">{selectedTopProduct.name}</h2>
-            <p className={styles.productModalMeta}>{selectedTopProduct.sku} <span>·</span> {selectedTopProduct.category}</p>
             <div className={styles.productModalStats}>
-              <div><span>Terjual</span><strong>{formatNumber(selectedTopProduct.quantity)} {selectedTopProduct.unit || 'unit'}</strong></div>
+              <div><span>Total terjual</span><strong>{formatNumber(selectedTopProduct.quantity)} {selectedTopProduct.unit || 'unit'}</strong></div>
               <div><span>Total omzet</span><strong>{formatCurrency(selectedTopProduct.revenue)}</strong></div>
             </div>
             <div className={styles.productModalDetails}>
@@ -755,11 +777,12 @@ export default function DashboardOverview({ user }: { user: User }) {
               <div><span>HPP katalog</span><strong>{selectedTopProduct.cost == null ? '—' : formatCurrency(selectedTopProduct.cost)}</strong></div>
               <div><span>Stok tersedia</span><strong>{selectedTopProduct.stock == null ? '—' : `${formatNumber(selectedTopProduct.stock)} ${selectedTopProduct.unit || 'unit'}`}</strong></div>
             </div>
-            <p className={styles.productModalNote}>Ringkasan penjualan mengikuti periode dan filter kategori yang sedang dipilih.</p>
-            <button className={styles.productModalAction} type="button" onClick={() => setSelectedTopProduct(null)}>Tutup detail</button>
+            <p className={styles.productModalNote}>Detail penjualan mengikuti periode dan filter kategori yang sedang dipilih.</p>
+            <button className={styles.productModalAction} type="button" onClick={() => setSelectedTopProduct(null)}>Tutup</button>
           </section>
-        </div>
-      )}
+        </div>,
+        document.body,
+      )}}
 
       <footer className={styles.dashboardFooter}>
         <span><i /> Data berasal dari transaksi dan inventori Tosmart</span>
