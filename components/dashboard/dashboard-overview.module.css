@@ -1185,3 +1185,51 @@
  .dashboardRedesign .salesInsightGrid { grid-template-columns:1fr; gap:8px; }
  .dashboardRedesign .salesInsightCard { min-height:0; padding:10px 12px; }
 }
+
+
+/* Executive sales analysis: concise, data-backed insights below the main chart. */
+.dashboardRedesign .salesAnalysisGrid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:11px;
+  margin-top:12px;
+}
+.dashboardRedesign .salesAnalysisCard,
+.dashboardRedesign .salesAnalysisNarrative {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:7px;
+  min-width:0;
+  min-height:104px;
+  padding:15px 16px;
+  border:1px solid #eee5db;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fffdfa 0%,#f8f3ed 100%);
+}
+.dashboardRedesign .salesAnalysisEyebrow {
+  color:#9b8066;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.1px;
+}
+.dashboardRedesign .salesAnalysisCard strong,
+.dashboardRedesign .salesAnalysisNarrative strong {
+  color:#49382b;
+  font-size:14px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.dashboardRedesign .salesAnalysisCard > span:last-child,
+.dashboardRedesign .salesAnalysisNarrative p {
+  margin:0;
+  color:#928477;
+  font-size:10px;
+  line-height:1.55;
+}
+.dashboardRedesign .salesAnalysisNarrative { grid-column:1 / -1; min-height:86px; background:#f5eee6; }
+@media(max-width:600px) {
+  .dashboardRedesign .salesAnalysisGrid { grid-template-columns:1fr; gap:8px; }
+  .dashboardRedesign .salesAnalysisNarrative { grid-column:auto; }
+  .dashboardRedesign .salesAnalysisCard,.dashboardRedesign .salesAnalysisNarrative { min-height:0; padding:13px; }
+}
