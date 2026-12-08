@@ -1145,3 +1145,43 @@
  .productModalStats strong { font-size:15px; }
 }
 @media(prefers-reduced-motion:reduce) { .productModal { animation:none; } .dashboardRedesign .productRow { transition:none; } }
+
+
+/* Informative sales insight cards fill the space beneath the chart. */
+.dashboardRedesign .salesInsightGrid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  margin-top:17px;
+  padding-top:15px;
+  border-top:1px solid #eee7df;
+}
+.dashboardRedesign .salesInsightCard {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:0;
+  min-height:82px;
+  padding:12px;
+  border:1px solid #eee6dd;
+  border-radius:13px;
+  background:linear-gradient(145deg,#fffdfa 0%,#f8f3ed 100%);
+}
+.dashboardRedesign .salesInsightIcon {
+  display:grid;
+  flex:none;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:9px;
+  background:#eee4d9;
+  color:#79583e;
+}
+.dashboardRedesign .salesInsightCard > div { display:grid; gap:4px; min-width:0; }
+.dashboardRedesign .salesInsightCard small { color:#8f8174; font-size:9px; line-height:1.35; }
+.dashboardRedesign .salesInsightCard strong { color:#443327; font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
+.dashboardRedesign .salesInsightCard div span { color:#a09488; font-size:9px; line-height:1.35; }
+@media(max-width:600px) {
+ .dashboardRedesign .salesInsightGrid { grid-template-columns:1fr; gap:8px; }
+ .dashboardRedesign .salesInsightCard { min-height:0; padding:10px 12px; }
+}
