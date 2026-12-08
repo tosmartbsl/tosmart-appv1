@@ -990,3 +990,52 @@
  .dashboardRedesign .metricsGrid { grid-template-columns:1fr; }
  .dashboardRedesign .metricCard { min-height:116px; }
 }
+
+
+/* Follow-up polish: prevent grid stretch from creating blank chart-panel space. */
+.dashboardRedesign .primaryGrid { align-items:start; }
+.dashboardRedesign .primaryGrid > .panel { align-self:start; min-height:0; }
+.dashboardRedesign .salesChart { height:320px; min-height:320px; margin-top:14px; }
+.dashboardRedesign .salesChart :global(.recharts-cartesian-grid-horizontal line) { stroke:#eee8e1; }
+.dashboardRedesign .salesChart :global(.recharts-cartesian-axis-tick_text) { fill:#928477; font-size:10px; }
+.dashboardRedesign .productRow {
+ display:flex; align-items:center; width:100%; border:0; border-top:1px solid #f0eae4;
+ border-radius:10px; background:transparent; color:inherit; text-align:left; cursor:pointer;
+ transition:background .16s ease, transform .16s ease;
+}
+.dashboardRedesign .productRow:hover { background:#f8f3ee; transform:translateX(2px); }
+.dashboardRedesign .productRow:focus-visible { outline:3px solid #805a3c44; outline-offset:2px; }
+.productModalBackdrop {
+ position:fixed; z-index:100; inset:0; display:grid; place-items:center; padding:20px;
+ background:rgba(34,25,19,.48); backdrop-filter:blur(5px);
+}
+.productModal {
+ width:min(100%,460px); padding:25px; border:1px solid #eadfd4; border-radius:22px;
+ background:#fffdfa; box-shadow:0 24px 80px #1d130d38; animation:productModalIn .18s ease-out;
+}
+.productModalHeader { display:flex; align-items:center; justify-content:space-between; }
+.productModalIcon { display:grid; place-items:center; width:46px; height:46px; border-radius:14px; background:#f1e7dc; color:#805a3c; }
+.productModalClose { display:grid; place-items:center; width:34px; height:34px; border:1px solid #eee5dc; border-radius:10px; background:#fff; color:#76685c; font-size:23px; cursor:pointer; }
+.productModalEyebrow { margin:20px 0 7px; color:#987858; font-size:9px; font-weight:800; letter-spacing:1.25px; }
+.productModal h2 { margin:0; color:#382b21; font-size:22px; font-weight:800; letter-spacing:-.6px; }
+.productModalMeta { margin:7px 0 0; color:#978a7e; font-size:11px; }
+.productModalMeta span { padding:0 4px; color:#c0b1a3; }
+.productModalStats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; }
+.productModalStats > div { display:grid; gap:7px; padding:15px; border:1px solid #eee4da; border-radius:13px; background:#faf6f1; }
+.productModalStats span,.productModalDetails span { color:#95887c; font-size:10px; }
+.productModalStats strong { color:#493629; font-size:17px; letter-spacing:-.3px; }
+.productModalDetails { display:grid; gap:0; margin-top:15px; padding:3px 14px; border:1px solid #eee8e1; border-radius:13px; }
+.productModalDetails > div { display:flex; justify-content:space-between; gap:15px; padding:12px 0; border-bottom:1px solid #f1ebe5; }
+.productModalDetails > div:last-child { border-bottom:0; }
+.productModalDetails strong { color:#554335; font-size:11px; text-align:right; }
+.productModalNote { margin:14px 0 17px; color:#9a8e82; font-size:10px; line-height:1.6; }
+.productModalAction { width:100%; min-height:42px; border:0; border-radius:11px; background:#493629; color:#fff8f0; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+.productModalAction:hover { background:#654a35; }
+@keyframes productModalIn { from { opacity:0; transform:translateY(8px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(max-width:600px) {
+ .dashboardRedesign .salesChart { height:270px; min-height:270px; }
+ .productModal { padding:20px; border-radius:18px; }
+ .productModal h2 { font-size:19px; }
+ .productModalStats strong { font-size:15px; }
+}
+@media(prefers-reduced-motion:reduce) { .productModal { animation:none; } .dashboardRedesign .productRow { transition:none; } }
