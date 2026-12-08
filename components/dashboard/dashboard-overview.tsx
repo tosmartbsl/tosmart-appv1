@@ -465,6 +465,9 @@ export default function DashboardOverview({ user }: { user: User }) {
   }, [currentSales, productsById, productsBySku, selectedCategory])
 
   const chartSeries = useMemo(() => createChartSeries(range, now, sales, windows), [now, range, sales, windows])
+  const averageTransaction = currentSales.length ? currentRevenue / currentSales.length : 0
+  const bestSalesPoint = chartSeries.reduce<ChartPoint | null>((best, point) => !best || point.sales > best.sales ? point : best, null)
+  const previousPeriodLabel = range === 'today' ? 'Kemarin' : range === 'week' ? '7 hari sebelumnya' : range === 'month' ? 'Bulan sebelumnya' : 'Tahun sebelumnya'
   const metrics: Metric[] = [
     {
       label: 'Omzet penjualan',
@@ -617,6 +620,20 @@ export default function DashboardOverview({ user }: { user: User }) {
               </AreaChart>
             </ChartContainer>
             {!currentRevenue && <p className={styles.chartEmptyNote}>Belum ada omzet pada periode ini. <Link href="/pos">Mulai transaksi <ArrowRight aria-hidden="true" size={13} /></Link></p>}
+            <div className={styles.salesInsightGrid} aria-label="Sorotan penjualan">
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><ShoppingBasket aria-hidden="true" size={15} /></span>
+                <div><small>Rata-rata transaksi</small><strong>{currentSales.length ? formatCurrency(averageTransaction) : '—'}</strong><span>Nilai omzet per transaksi</span></div>
+              </div>
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><TrendingUp aria-hidden="true" size={15} /></span>
+                <div><small>Waktu penjualan tertinggi</small><strong>{bestSalesPoint && bestSalesPoint.sales > 0 ? bestSalesPoint.label : '—'}</strong><span>{bestSalesPoint && bestSalesPoint.sales > 0 ? formatCurrency(bestSalesPoint.sales) : 'Belum ada penjualan'}</span></div>
+              </div>
+              <div className={styles.salesInsightCard}>
+                <span className={styles.salesInsightIcon}><ArrowUpRight aria-hidden="true" size={15} /></span>
+                <div><small>Perbandingan omzet</small><strong>{makeTrend(currentRevenue, previousRevenue).label}</strong><span>Dibanding {previousPeriodLabel.toLocaleLowerCase('id-ID')}</span></div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
