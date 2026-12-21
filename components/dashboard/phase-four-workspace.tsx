@@ -42,9 +42,17 @@ async function fetchReportData<T>(url: string): Promise<T> {
 
 function getReportDateWindow(range: string, selectedDate: string) {
   const now = new Date()
-  const reference = range === 'Pilih tanggal' && /^\\d{4}-\\d{2}-\\d{2}$/.test(selectedDate)
-    ? new Date(`${selectedDate}T00:00:00`)
-    : now
+  let reference = now
+  if (range === 'Pilih tanggal') {
+    const parts = selectedDate.split('-').map(Number)
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+      const [year, month, day] = parts
+      const candidate = new Date(year, month - 1, day)
+      if (candidate.getFullYear() === year && candidate.getMonth() === month - 1 && candidate.getDate() === day) {
+        reference = candidate
+      }
+    }
+  }
   const start = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate())
   const end = new Date(start)
   if (range === 'Minggu ini') {
