@@ -1642,3 +1642,6 @@ button { color:inherit; }
  .report-activity-row>strong { grid-column:2; text-align:left; }
  .report-business-scroll { max-height:380px; }
 }
+
+.report-date-filter { display:flex; align-items:center; gap:8px; min-height:39px; padding:0 12px; border:1px solid #e8dfd5; border-radius:9px; color:#80664f; background:#fff; font-size:10px; font-weight:650; }
+.report-date-filter input { min-width:130px; border:0; outline:0; color:#554536; background:transparent; font:inherit; }
