@@ -61,7 +61,7 @@ function getReportDateWindow(range: string, selectedDate: string) {
     start.setDate(start.getDate() - daysSinceMonday)
     end.setTime(start.getTime())
     end.setDate(end.getDate() + 7)
-  }  } else if (range === 'Bulan ini') {
+  } else if (range === 'Bulan ini') {
     start.setDate(1)
     end.setFullYear(start.getFullYear(), start.getMonth() + 1, 1)
   } else if (range === 'Tahun ini') {
