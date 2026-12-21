@@ -1647,3 +1647,25 @@ button { color:inherit; }
 .report-date-filter input { min-width:130px; border:0; outline:0; color:#554536; background:transparent; font:inherit; }
 
 .report-channel-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.report-channel-tools .report-range{min-height:34px}.report-channel-tools .report-date-filter{min-height:34px;padding:6px 9px;border:1px solid var(--border,#e8e3dc);border-radius:8px;background:var(--surface,#fff);font:inherit;font-size:12px;color:inherit}.report-channel-tools .report-period{white-space:nowrap}@media(max-width:720px){.report-channel-tools{justify-content:flex-start;margin-top:8px}}
+
+/* Reports: consistent Poppins typography and refined period selectors */
+.report-channel-card,
+.report-channel-card *,
+.report-channel-note,
+.report-controls,
+.report-controls *,
+.report-rounding-card,
+.report-rounding-card *,
+.report-activity-card,
+.report-activity-card * { font-family: var(--font-poppins), sans-serif; }
+.report-channel-tools .report-range,
+.report-controls .report-range { position:relative; min-height:38px; padding:0 12px; border:1px solid #e7ddd2; border-radius:11px; background:linear-gradient(180deg,#fff 0%,#fcfaf8 100%); box-shadow:0 2px 7px rgba(74,49,29,.045); color:#75583f; transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+.report-channel-tools .report-range:focus-within,
+.report-controls .report-range:focus-within { border-color:#b99878; box-shadow:0 0 0 3px rgba(169,130,96,.13); }
+.report-channel-tools .report-range select,
+.report-controls .report-range select { min-width:104px; padding:0 22px 0 2px; appearance:none; -webkit-appearance:none; border:0; outline:0; background-color:transparent; background-image:linear-gradient(45deg,transparent 50%,#8a7058 50%),linear-gradient(135deg,#8a7058 50%,transparent 50%); background-position:calc(100% - 7px) 50%,calc(100% - 2px) 50%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; color:#604832; font-family:var(--font-poppins),sans-serif; font-size:11px; font-weight:600; cursor:pointer; }
+.report-channel-tools .report-date-filter { border-color:#e7ddd2; border-radius:11px; box-shadow:0 2px 7px rgba(74,49,29,.045); font-family:var(--font-poppins),sans-serif; font-size:11px; }
+.report-channel-note { margin:8px 4px 14px; color:#786b60; font-size:10px; line-height:1.65; }
+.report-channel-card input,
+.report-channel-card button,
+.report-channel-card select { font-family:var(--font-poppins),sans-serif; }
