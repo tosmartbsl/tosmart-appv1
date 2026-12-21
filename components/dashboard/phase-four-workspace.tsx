@@ -56,14 +56,12 @@ function getReportDateWindow(range: string, selectedDate: string) {
   const start = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate())
   const end = new Date(start)
   if (range === 'Minggu ini') {
-    const mondayOffset = (start.getDay() + 6) % 7
-    start.setDate(start.getDate() - mondayOffset)
+    // Calendar week: Monday 00:00 through the following Monday 00:00 (local time).
+    const daysSinceMonday = (start.getDay() + 6) % 7
+    start.setDate(start.getDate() - daysSinceMonday)
     end.setTime(start.getTime())
     end.setDate(end.getDate() + 7)
-  } else if (range === '7 hari terakhir') {
-    start.setDate(start.getDate() - 6)
-    end.setDate(end.getDate() + 1)
-  } else if (range === 'Bulan ini') {
+  }  } else if (range === 'Bulan ini') {
     start.setDate(1)
     end.setFullYear(start.getFullYear(), start.getMonth() + 1, 1)
   } else if (range === 'Tahun ini') {
